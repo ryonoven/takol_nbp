@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin — Detail / kelola user.
- * Variabel: $user, $userGroups (id[]), $groups, $bprs, $logins, $me
+ * Variabel: $user, $userGroups (id[]), $groups, $bprs, $logins, $permissions, $groupPerms, $userPerms, $me
  */
 $isMe = (int) $user['id'] === (int) $me;
 $banned = $user['status'] === 'banned';
@@ -38,7 +38,7 @@ $fmtDate = static fn($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
         <div class="col-lg-7">
             <!-- Profil, BPR, peran -->
             <form class="pu-card" id="fProfile" autocomplete="off" novalidate>
-                <div class="pu-card-head"><h2><i class="fas fa-id-card"></i> Profil, BPR &amp; Peran</h2></div>
+                <div class="pu-card-head"><h2><i class="fas fa-id-card"></i> Profil, BPR, Peran &amp; Izin</h2></div>
                 <div class="pu-card-body row">
                     <div class="col-md-12 pu-field" data-f="fullname">
                         <label for="u_fullname">Nama lengkap</label>
@@ -76,6 +76,9 @@ $fmtDate = static fn($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
                             <?php endforeach; ?>
                         </div>
                         <div class="pu-foot"><span class="pu-err" data-msg="groups"></span></div>
+                    </div>
+                    <div class="col-md-12">
+                        <?= view('admin/_perms', ['permissions' => $permissions, 'groupPerms' => $groupPerms, 'userPerms' => $userPerms, 'formId' => 'fProfile']) ?>
                     </div>
                 </div>
                 <div class="pu-savebar" style="padding-right:20px">

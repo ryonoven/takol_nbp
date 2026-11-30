@@ -9,7 +9,7 @@ $initials = strtoupper(implode('', array_map(static fn($w) => mb_substr($w, 0, 1
 $roles = [
     'admin' => 'Admin', 'direksi' => 'Direktur Utama', 'direksi2' => 'Direksi', 'dekom' => 'Komisaris Utama',
     'dekom2' => 'Komisaris', 'dekom3' => 'Komisaris', 'dekom4' => 'Komisaris', 'dekom5' => 'Komisaris',
-    'pe' => 'Pejabat Eksekutif', 'auditor' => 'Auditor', 'user' => 'Karyawan',
+    'kbo' => 'Kepala Bagian Operasional', 'pe' => 'Pejabat Eksekutif', 'auditor' => 'Auditor', 'user' => 'Karyawan',
 ];
 $role = '';
 foreach ($roles as $g => $label) {

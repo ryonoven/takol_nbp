@@ -94,6 +94,65 @@ class M_adminuser extends Model
         }
     }
 
+    // ------------------------------------------------------------------ user baru & izin (permission)
+
+    /** Buat user baru (aktif, dapat langsung login). Mengembalikan id. */
+    public function createUser(array $data, string $passwordHash): int
+    {
+        $now = date('Y-m-d H:i:s');
+        $this->db->table('users')->insert($data + [
+            'password_hash' => $passwordHash, 'active' => 1, 'force_pass_reset' => 0,
+            'user_image' => 'default.svg', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        return (int) $this->db->insertID();
+    }
+
+    public function permissions(): array
+    {
+        return $this->db->table('auth_permissions')->select('id, name, description')->orderBy('id')->get()->getResultArray();
+    }
+
+    /** group_id => [permission_id, …] (tanpa duplikat). */
+    public function groupPermissionMap(): array
+    {
+        $map = [];
+        foreach ($this->db->table('auth_groups_permissions')->select('group_id, permission_id')->distinct()->get()->getResultArray() as $r) {
+            $map[(int) $r['group_id']][] = (int) $r['permission_id'];
+        }
+        return $map;
+    }
+
+    /** Izin yang diberikan langsung ke user (di luar izin dari peran). */
+    public function userPermissionIds(int $id): array
+    {
+        return array_map('intval', array_column(
+            $this->db->table('auth_users_permissions')->select('permission_id')->distinct()->where('user_id', $id)->get()->getResultArray(),
+            'permission_id'
+        ));
+    }
+
+    public function setUserPermissions(int $id, array $permIds): void
+    {
+        $this->db->table('auth_users_permissions')->where('user_id', $id)->delete();
+        foreach (array_unique($permIds) as $p) {
+            $this->db->table('auth_users_permissions')->insert(['user_id' => $id, 'permission_id' => (int) $p]);
+        }
+    }
+
+    /** User aktif lain di BPR yang sudah memegang peran tunggal (Komisaris Utama / Direktur Utama). */
+    public function uniqueRoleHolders(string $kodebpr, array $groupNames, int $exceptId = 0): array
+    {
+        $names = array_values(array_intersect($groupNames, array_keys(self::UNIQUE_ROLES)));
+        if (!$names) {
+            return [];
+        }
+        return $this->db->table('users u')->select('g.name AS role, u.username')
+            ->join('auth_groups_users gu', 'gu.user_id = u.id')->join('auth_groups g', 'g.id = gu.group_id')
+            ->where('u.kodebpr', $kodebpr)->where('u.id !=', $exceptId)->where('u.deleted_at', null)
+            ->groupStart()->where('u.status IS NULL')->orWhere('u.status !=', 'banned')->groupEnd()
+            ->whereIn('g.name', $names)->groupBy('g.name, u.username')->get()->getResultArray();
+    }
+
     public function setPasswordHash(int $id, string $hash): bool
     {
         return (bool) $this->db->table('users')->where('id', $id)
@@ -124,7 +183,7 @@ class M_adminuser extends Model
                     $per[$k][$r][] = $u['username'];
                 }
             }
-            $per[$k]['pe'] += in_array('pe', $u['roles'], true) ? 1 : 0;
+            $per[$k]['pe'] += array_intersect(['pe', 'kbo'], $u['roles']) ? 1 : 0;
         }
         $out = [];
         foreach ($per as $kode => $p) {
@@ -138,7 +197,7 @@ class M_adminuser extends Model
                 }
             }
             if ($p['pe'] === 0) {
-                $msgs[] = 'belum ada Pejabat Eksekutif (PE)';
+                $msgs[] = 'belum ada Pejabat Eksekutif (PE) / Kepala Bagian Operasional (KBO)';
             }
             if ($msgs) {
                 $out[] = ['kodebpr' => $kode, 'nama' => $p['nama'], 'msgs' => $msgs];

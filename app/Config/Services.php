@@ -19,6 +19,23 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
+    /**
+     * Otorisasi Myth Auth dengan alias peran (kbo setara pe). Lihat App\Libraries\AppAuthorization.
+     */
+    public static function authorization(?\CodeIgniter\Model $groupModel = null, ?\CodeIgniter\Model $permissionModel = null, ?\CodeIgniter\Model $userModel = null, bool $getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('authorization', $groupModel, $permissionModel, $userModel);
+        }
+
+        $instance = new \App\Libraries\AppAuthorization(
+            $groupModel ?? model(\Myth\Auth\Authorization\GroupModel::class),
+            $permissionModel ?? model(\Myth\Auth\Authorization\PermissionModel::class)
+        );
+
+        return $instance->setUserModel($userModel ?? model(\Myth\Auth\Models\UserModel::class));
+    }
+
     /*
      * public static function example($getShared = true)
      * {

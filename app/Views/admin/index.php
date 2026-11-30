@@ -6,7 +6,7 @@
 $total = count($users);
 $banned = count(array_filter($users, static fn($u) => $u['banned']));
 $noRole = array_values(array_filter($users, static fn($u) => !$u['roles']));
-$roleColor = ['admin' => 'red', 'dekom' => 'indigo', 'direksi' => 'indigo', 'pe' => 'green', 'auditor' => 'amber'];
+$roleColor = ['admin' => 'red', 'dekom' => 'indigo', 'direksi' => 'indigo', 'pe' => 'green', 'kbo' => 'green', 'auditor' => 'amber'];
 $fmtDate = static fn($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
 ?>
 <link rel="stylesheet" href="<?= base_url('asset/css/transparansi.css') ?>?v=<?= @filemtime(FCPATH . 'asset/css/transparansi.css') ?>">
@@ -24,6 +24,9 @@ $fmtDate = static fn($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
             <span class="pu-kicker">Admin · Manajemen User</span>
             <h1 class="pu-title">Daftar User</h1>
             <div class="pu-meta"><span class="pu-year">Kelola profil, BPR, peran, password, dan status akun</span></div>
+        </div>
+        <div class="pu-status">
+            <a href="<?= base_url('admin/create') ?>" class="pu-btn usr-add"><i class="fas fa-user-plus"></i> Tambah User</a>
         </div>
     </header>
 
@@ -112,6 +115,8 @@ $fmtDate = static fn($d) => $d ? date('d/m/Y H:i', strtotime($d)) : '—';
 </div>
 
 <style>
+    .usr-add { background: #fff; color: #3730a3 !important; font-weight: 700; box-shadow: 0 4px 14px rgba(15,23,42,.18); }
+    .usr-add:hover { transform: translateY(-1px); }
     .mon-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .mon-kpi { background: #fff; border: 1px solid var(--bd); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; }
     .mon-kpi.ok { border-color: #6ee7b7; background: var(--okbg); }

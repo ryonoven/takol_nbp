@@ -158,7 +158,7 @@ class Rasiogaji extends Controller
             . view('templates/v_footer');
     }
 
-    // ------------------------------------------------------------------ simpan
+    // simpan
 
     public function save()
     {
