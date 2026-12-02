@@ -7,7 +7,7 @@ use App\Models\M_mistks;
 use App\Models\M_tksindikator;
 use App\Models\M_tkspermodalan;
 
-/** TKS — Faktor 4: Permodalan (bobot 30%): KPMM, MIAPB. */
+/** Faktor 4: Permodalan (bobot 30%): KPMM, MIAPB. */
 class Tkspermodalan extends TksIndikatorController
 {
     public const PAGE = 'Tkspermodalan';

@@ -67,7 +67,7 @@ class Showtahunan extends Controller
     private function exportStatus(string $kodebpr, int $periodeId): array
     {
         $sections = $this->showtahunanModel->getSections($kodebpr, $periodeId);
-        $pending = array_column(array_filter($sections, static fn($s) => $s['table'] && !$s['approved']), 'name');
+        $pending = array_column(array_filter($sections, static fn($s) => $s['table'] && !$s['approved'] && ($s['gate'] ?? true)), 'name');
 
         $warnings = $pending ? ['Persetujuan Direktur Utama belum lengkap: ' . implode(', ', $pending) . '.'] : [];
         return [$sections, !$pending, $warnings];

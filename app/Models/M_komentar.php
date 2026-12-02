@@ -25,6 +25,13 @@ class M_komentar extends Model
     /** key halaman => [judul, tabel, kategori|null, subkategori] */
     public const PAGES = [
         // Laporan tahunan
+        'Datapengurus' => ['Data Direksi dan Dewan Komisaris', 'transparansi_comments', null, 'Datapengurus'],
+        'Datapejabat' => ['Data Pejabat Eksekutif', 'transparansi_comments', null, 'Datapejabat'],
+        'Kepemilikan' => ['Kepemilikan', 'transparansi_comments', null, 'Kepemilikan'],
+        'Ikhtisarkeuangan' => ['Ikhtisar Data Keuangan Penting', 'transparansi_comments', null, 'Ikhtisarkeuangan'],
+        'Kualitasaset' => ['Kualitas Aset Produktif & Rasio Keuangan', 'transparansi_comments', null, 'Kualitasaset'],
+        'Strukturorganisasi' => ['Struktur Organisasi', 'transparansi_comments', null, 'Strukturorganisasi'],
+        'Jaringankantor' => ['Jumlah, Jenis, dan Lokasi Kantor', 'transparansi_comments', null, 'Jaringankantor'],
         'Riwayatbpr' => ['Riwayat Pendirian BPR', 'transparansi_comments', null, 'Riwayatbpr'],
         'Penjelasannpl' => ['Penjelasan NPL', 'transparansi_comments', null, 'Penjelasannpl'],
         'Usahasignifikan' => ['Perkembangan Usaha Signifikan', 'transparansi_comments', null, 'Usahasignifikan'],
@@ -80,7 +87,7 @@ class M_komentar extends Model
     ];
 
     /** Kelompok halaman (untuk badge ringkasan, mis. kartu Showtahunan / Showsaf). */
-    public const GROUP_TAHUNAN = ['Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan',
+    public const GROUP_TAHUNAN = ['Datapengurus', 'Datapejabat', 'Kepemilikan', 'Ikhtisarkeuangan', 'Kualitasaset', 'Strukturorganisasi', 'Jaringankantor', 'Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan',
         'Perkembanganpasar', 'Kerjasamabpr', 'Kegiatanpengembangan', 'Laporanakuntan', 'Suratpernyataandireksi', 'Dokumenpendukung'];
     public const GROUP_SAF = ['Penerapansafst', 'Laporanpdfsaf'];
 

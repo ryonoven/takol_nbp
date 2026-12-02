@@ -35,10 +35,6 @@ class M_suratpernyataandireksi extends Model
     public const PDF_MAX_KB = 5120;
     public const PDF_DIR    = 'uploads/suratpernyataandireksi/';
 
-    /**
-     * Isi pernyataan (tetap). {bpr} = nama BPR, {tahun} = tahun buku.
-     * Ubah di sini bila redaksi surat berubah.
-     */
     public const PERNYATAAN = [
         'Laporan Keuangan {bpr} telah disusun untuk tahun buku {tahun} dan disajikan sesuai dengan Standar Akuntansi Keuangan yang berlaku,',
         'Semua informasi dalam laporan keuangan {bpr} Tahun Buku {tahun} telah dimuat secara lengkap dan benar,',

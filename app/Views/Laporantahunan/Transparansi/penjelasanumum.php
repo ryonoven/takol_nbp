@@ -104,7 +104,7 @@ $fields = [
                                         <option value="<?= $v ?>" <?= (string) ($form[$name] ?? '') === (string) $v ? 'selected' : '' ?>><?= esc($t) ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                            <?php elseif ($type === 'textarea'): ?>
+                            <?php elseif ($type === 'textarea'): ?>                                                                                                                 
                                 <textarea id="f_<?= $name ?>" name="<?= $name ?>" class="pu-input pu-area" rows="7"
                                     maxlength="<?= $max[$name] ?>" data-max="<?= $max[$name] ?>" <?= $dis ?>><?= $val($name) ?></textarea>
                             <?php else: ?>
