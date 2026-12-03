@@ -32,6 +32,12 @@ class M_komentar extends Model
         'Kualitasaset' => ['Kualitas Aset Produktif & Rasio Keuangan', 'transparansi_comments', null, 'Kualitasaset'],
         'Strukturorganisasi' => ['Struktur Organisasi', 'transparansi_comments', null, 'Strukturorganisasi'],
         'Jaringankantor' => ['Jumlah, Jenis, dan Lokasi Kantor', 'transparansi_comments', null, 'Jaringankantor'],
+        'Komposisisdm' => ['Komposisi Sumber Daya Manusia', 'transparansi_comments', null, 'Komposisisdm'],
+        'Posisikeuangan' => ['Laporan Posisi Keuangan', 'transparansi_comments', null, 'Posisikeuangan'],
+        'Labarugi' => ['Laporan Laba Rugi', 'transparansi_comments', null, 'Labarugi'],
+        'Komitmenkontinjensi' => ['Laporan Komitmen dan Kontinjensi', 'transparansi_comments', null, 'Komitmenkontinjensi'],
+        'Perubahanekuitas' => ['Laporan Perubahan Ekuitas', 'transparansi_comments', null, 'Perubahanekuitas'],
+        'Aruskas' => ['Laporan Arus Kas', 'transparansi_comments', null, 'Aruskas'],
         'Riwayatbpr' => ['Riwayat Pendirian BPR', 'transparansi_comments', null, 'Riwayatbpr'],
         'Penjelasannpl' => ['Penjelasan NPL', 'transparansi_comments', null, 'Penjelasannpl'],
         'Usahasignifikan' => ['Perkembangan Usaha Signifikan', 'transparansi_comments', null, 'Usahasignifikan'],
@@ -87,7 +93,7 @@ class M_komentar extends Model
     ];
 
     /** Kelompok halaman (untuk badge ringkasan, mis. kartu Showtahunan / Showsaf). */
-    public const GROUP_TAHUNAN = ['Datapengurus', 'Datapejabat', 'Kepemilikan', 'Ikhtisarkeuangan', 'Kualitasaset', 'Strukturorganisasi', 'Jaringankantor', 'Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan',
+    public const GROUP_TAHUNAN = ['Datapengurus', 'Datapejabat', 'Kepemilikan', 'Ikhtisarkeuangan', 'Kualitasaset', 'Strukturorganisasi', 'Jaringankantor', 'Komposisisdm', 'Posisikeuangan', 'Labarugi', 'Komitmenkontinjensi', 'Perubahanekuitas', 'Aruskas', 'Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan',
         'Perkembanganpasar', 'Kerjasamabpr', 'Kegiatanpengembangan', 'Laporanakuntan', 'Suratpernyataandireksi', 'Dokumenpendukung'];
     public const GROUP_SAF = ['Penerapansafst', 'Laporanpdfsaf'];
 

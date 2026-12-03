@@ -4,12 +4,6 @@ namespace App\Models;
 
 use CodeIgniter\Model;
 
-/**
- * Daftar bagian Laporan Tahunan + status persetujuan (dipakai Showtahunan, Home, Monitoring, sidebar).
- *
- * SECTIONS: name, link (controller), table, group (GROUPS), code (kode form OJK),
- *           via (status khusus: transparansi | dokumenpendukung), gate (false = tidak menjadi syarat export ZIP).
- */
 class M_showtahunan extends Model
 {
     /** key => [judul kelompok, ikon Font Awesome, warna] */
@@ -18,7 +12,9 @@ class M_showtahunan extends Model
         'usaha' => ['Perkembangan Usaha BPR', 'fa-chart-line', '#8b5cf6'],
         'strategi' => ['Strategi dan Kebijakan Manajemen', 'fa-chess', '#f59e0b'],
         'kegiatan' => ['Kegiatan Usaha dan Perkembangan BPR', 'fa-briefcase', '#10b981'],
-        'pernyataan' => ['Laporan Keuangan & Pernyataan', 'fa-file-signature', '#ec4899'],
+        'sdm' => ['Pengembangan Sumber Daya Manusia', 'fa-user-graduate', '#14b8a6'],
+        'keuangan' => ['Laporan Keuangan Tahunan', 'fa-file-invoice-dollar', '#f97316'],
+        'pernyataan' => ['Laporan Akuntan Publik & Surat Pernyataan & Dokumen Pendukung', 'fa-file-signature', '#ec4899'],
         'tatakelola' => ['Transparansi Tata Kelola', 'fa-balance-scale', '#6366f1'],
     ];
 
@@ -39,7 +35,13 @@ class M_showtahunan extends Model
         ['name' => 'Perkembangan dan Target Pasar', 'link' => 'Perkembanganpasar', 'table' => 'perkembanganpasar', 'group' => 'kegiatan', 'code' => 'A.05.04'],
         ['name' => 'Jumlah, Jenis, dan Lokasi Kantor', 'link' => 'Jaringankantor', 'table' => 'jaringankantor', 'gate' => false, 'group' => 'kegiatan', 'code' => 'A.05.05'],
         ['name' => 'Kerja Sama BPR dengan Bank atau Lembaga Lain', 'link' => 'Kerjasamabpr', 'table' => 'kerjasamabpr', 'group' => 'kegiatan', 'code' => 'A.05.06'],
-        ['name' => 'Kegiatan Pengembangan', 'link' => 'Kegiatanpengembangan', 'table' => 'kegiatanpengembangan', 'group' => 'kegiatan', 'code' => 'A.05.07'],
+        ['name' => 'Komposisi Sumber Daya Manusia', 'link' => 'Komposisisdm', 'table' => 'komposisisdm', 'gate' => false, 'group' => 'sdm', 'code' => 'A.05.07.1'],
+        ['name' => 'Kegiatan Pengembangan', 'link' => 'Kegiatanpengembangan', 'table' => 'kegiatanpengembangan', 'group' => 'sdm', 'code' => 'A.05.07.2'],
+        ['name' => 'Laporan Posisi Keuangan', 'link' => 'Posisikeuangan', 'table' => 'posisikeuangan', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.01.00'],
+        ['name' => 'Laporan Laba Rugi', 'link' => 'Labarugi', 'table' => 'labarugi', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.02.00'],
+        ['name' => 'Laporan Komitmen dan Kontinjensi', 'link' => 'Komitmenkontinjensi', 'table' => 'komitmenkontinjensi', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.03.00'],
+        ['name' => 'Laporan Perubahan Ekuitas', 'link' => 'Perubahanekuitas', 'table' => 'perubahanekuitas', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.04.00'],
+        ['name' => 'Laporan Arus Kas', 'link' => 'Aruskas', 'table' => 'aruskas', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.05.00'],
         ['name' => 'Transparansi Pelaksanaan Tata Kelola', 'link' => 'Showtransparansi', 'table' => 'showtransparansi', 'via' => 'transparansi', 'group' => 'tatakelola', 'code' => 'B'],
         ['name' => 'Laporan Akuntan Publik', 'link' => 'Laporanakuntan', 'table' => 'laporanakuntan', 'group' => 'pernyataan', 'code' => 'C.01.00'],
         ['name' => 'Surat Pernyataan Direksi', 'link' => 'Suratpernyataandireksi', 'table' => 'suratpernyataandireksi', 'group' => 'pernyataan', 'code' => 'D.00.00'],
@@ -47,11 +49,6 @@ class M_showtahunan extends Model
             'statusLabel' => 'Lengkap: 3 dokumen bertanda tangan diunggah'],
     ];
 
-    /**
-     * Daftar bagian lengkap dengan status:
-     *   available, approved, filled (ada data), at (waktu persetujuan), progress [selesai, total] (transparansi)
-     * Status tabel biasa diambil dalam SATU query (baris terbaru per tabel).
-     */
     public function getSections(string $kodebpr, int $periodeId): array
     {
         $sql = [];

@@ -55,6 +55,19 @@ abstract class PengurusController extends Controller
     /** Judul kartu "Penjelasan Lebih Lanjut" (tabel tahunan_catatan). '' = tidak ada. */
     protected const NOTE = '';
 
+    /** Konfigurasi untuk PDF Laporan Tahunan (BukuTahunan): model, judul, urutan kolom, total, catatan. */
+    public static function pdfConfig(): array
+    {
+        $fields = [];
+        foreach (static::SECTIONS as $cols) {
+            array_push($fields, ...array_keys($cols));
+        }
+        return [
+            'model' => static::MODEL, 'judul' => static::JUDUL, 'page' => static::PAGE, 'fields' => $fields,
+            'totalPct' => static::TOTAL_PCT, 'totalSum' => static::TOTAL_SUM, 'note' => static::NOTE,
+        ];
+    }
+
     /** Konfigurasi tampilan untuk view bersama. */
     protected function viewConfig(): array
     {

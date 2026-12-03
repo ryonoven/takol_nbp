@@ -381,8 +381,6 @@ class Laporanakuntan extends Controller
             ->setBody($body);
     }
 
-    // ------------------------------------------------------------------ approval
-
     public function approve()
     {
         if (!$this->isPost()) {

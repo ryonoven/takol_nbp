@@ -191,7 +191,10 @@ trait CoverRenderTrait
 
     /**
      * Gambar cover lengkap pada halaman aktif.
-     * $d: namabpr, semester, tahun, nomor, email, webbpr, logo (path file), cover (nilai showfaktor.cover).
+     * $d: namabpr, semester, tahun, nomor, email, webbpr, logo (path file), cover (nilai cover).
+     * Opsional (default = Self Assessment Tata Kelola semesteran):
+     *   title   = [kicker|null, [baris judul, ...], catatan|null]  — mis. Laporan Tahunan
+     *   periode = teks baris periode (menggantikan "SEMESTER x TAHUN y")
      */
     public function renderCover(array $d): void
     {
@@ -206,21 +209,26 @@ trait CoverRenderTrait
         [$bx, $by, $bw, $anchor, $al] = $L['box'];
         $sem = (string) ($d['semester'] ?? '');
         $sem = ['ganjil' => '1', 'genap' => '2'][strtolower($sem)] ?? $sem;
-        $periode = $this->cvEnc('SEMESTER ' . ($sem ?: '-') . ' TAHUN ' . ($d['tahun'] ?? date('Y')));
+        $periode = $this->cvEnc((string) ($d['periode'] ?? ('SEMESTER ' . ($sem ?: '-') . ' TAHUN ' . ($d['tahun'] ?? date('Y')))));
         $nama = $this->cvEnc(trim((string) ($d['namabpr'] ?? '')) ?: 'Nama BPR');
+        [$kicker, $titleLines, $note] = $d['title'] ?? ['LAPORAN PELAKSANAAN', ['SELF ASSESSMENT', 'TATA KELOLA'], '(GOOD CORPORATE GOVERNANCE)'];
 
         // Ukur blok teks
         $items = [];
         if ($L['title']) {
-            $items[] = ['LAPORAN PELAKSANAAN', 'B', 9, 5.2, 'sub'];
+            if ($kicker) {
+                $items[] = [$this->cvEnc($kicker), 'B', 9, 5.2, 'sub'];
+            }
             $tSize = $bw < 100 ? 19 : 31;
             $this->SetFont('Arial', 'B', $tSize);
-            foreach (['SELF ASSESSMENT', 'TATA KELOLA'] as $t) {
-                foreach ($this->cvWrap($t, $bw) as $ln) {
+            foreach ($titleLines as $t) {
+                foreach ($this->cvWrap($this->cvEnc($t), $bw) as $ln) {
                     $items[] = [$ln, 'B', $tSize, $tSize * 0.43, 'fg'];
                 }
             }
-            $items[] = ['(GOOD CORPORATE GOVERNANCE)', '', 9.5, 6, 'sub'];
+            if ($note) {
+                $items[] = [$this->cvEnc($note), '', 9.5, 6, 'sub'];
+            }
         }
         $items[] = ['@accent', '', 0, 7, 'accent'];
         $items[] = [$periode, 'B', 13.5, 7, 'fg'];

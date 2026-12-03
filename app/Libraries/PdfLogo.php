@@ -25,13 +25,14 @@ class PdfLogo
         return self::dataUri(FCPATH . 'asset/img/' . basename((string) $bpr['logo']));
     }
 
-    public static function dataUri(?string $file): ?string
+    /** $maxW/$maxH: batas ukuran hasil (piksel), mis. foto pengurus atau bagan struktur organisasi. */
+    public static function dataUri(?string $file, int $maxW = self::MAX_W, int $maxH = self::MAX_H): ?string
     {
         if (!$file || !is_file($file)) {
             return null;
         }
 
-        $small = self::downscaled($file);
+        $small = self::downscaled($file, $maxW, $maxH);
         if ($small !== null) {
             return 'data:image/jpeg;base64,' . base64_encode($small);
         }
@@ -42,13 +43,13 @@ class PdfLogo
     }
 
     /** JPEG kecil (cache di WRITEPATH/cache), atau null bila GD tidak tersedia / gagal. */
-    private static function downscaled(string $file): ?string
+    private static function downscaled(string $file, int $maxW, int $maxH): ?string
     {
         if (!function_exists('imagecreatefromstring')) {
             return null;
         }
 
-        $cache = WRITEPATH . 'cache/pdflogo_' . md5($file . '|' . filemtime($file) . '|' . self::MAX_W . 'x' . self::MAX_H) . '.jpg';
+        $cache = WRITEPATH . 'cache/pdflogo_' . md5($file . '|' . filemtime($file) . '|' . $maxW . 'x' . $maxH) . '.jpg';
         if (is_file($cache)) {
             return (string) file_get_contents($cache);
         }
@@ -59,7 +60,7 @@ class PdfLogo
         }
         $w = imagesx($src);
         $h = imagesy($src);
-        $scale = min(1, self::MAX_W / $w, self::MAX_H / $h);
+        $scale = min(1, $maxW / $w, $maxH / $h);
         $nw = max(1, (int) round($w * $scale));
         $nh = max(1, (int) round($h * $scale));
 

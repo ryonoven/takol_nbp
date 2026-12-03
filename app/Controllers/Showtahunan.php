@@ -9,8 +9,6 @@ use App\Models\M_showtransparansi;
 use App\Models\M_user;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\RedirectResponse;
-use CodeIgniter\HTTP\ResponseInterface;
-use Config\Services;
 
 class Showtahunan extends Controller
 {
@@ -75,41 +73,13 @@ class Showtahunan extends Controller
 
     private function addExport(\ZipArchive $zip, string $controller, string $method): void
     {
-        $fqcn = 'App\\Controllers\\' . $controller;
-        if (!class_exists($fqcn) || !method_exists($fqcn, $method)) {
-            log_message('warning', "Showtahunan ZIP: {$fqcn}::{$method} tidak ditemukan.");
-            return;
-        }
-
-        $flashBefore = array_keys(session()->getFlashdata() ?? []);
         try {
-            $c = new $fqcn();
-            $c->initController(service('request'), Services::response(null, false), service('logger'));
-
-            ob_start();
-            try {
-                $result = $c->$method();
-            } finally {
-                $buffered = (string) ob_get_clean();
-            }
-
-            if ($result instanceof RedirectResponse) {
-                session()->remove(array_diff(array_keys(session()->getFlashdata() ?? []), $flashBefore));
-                log_message('warning', "Showtahunan ZIP: {$controller}::{$method} dilewati (redirect).");
+            $r = \App\Libraries\BukuTahunan::capture($controller, $method);
+            if (!$r) {
+                log_message('warning', "Showtahunan ZIP: {$controller}::{$method} dilewati (tidak ada file).");
                 return;
             }
-
-            $content = $buffered;
-            $fileName = '';
-            if ($result instanceof ResponseInterface) {
-                $content = (string) $result->getBody();
-                if (preg_match('/filename=["\']?([^"\';]+)["\']?/i', $result->getHeaderLine('Content-Disposition'), $m)) {
-                    $fileName = basename(trim($m[1]));
-                }
-            }
-            if ($content === '') {
-                return;
-            }
+            [$content, $fileName] = $r;
             if ($fileName === '') {
                 $ext = strncmp($content, '%PDF', 4) === 0 ? 'pdf' : 'txt';
                 $fileName = strtolower($controller) . '.' . $ext;
@@ -139,6 +109,9 @@ class Showtahunan extends Controller
             'sections' => $sections,
             'canGenerate' => $canGenerate,
             'warnings' => $warnings,
+            // Kartu cover PDF (pilih: PE/Admin)
+            'cover' => Covertahunan::cardData($this->userKodebpr, $periodeId,
+                service('authorization')->inGroup('pe', (int) $this->auth->id()) || service('authorization')->inGroup('admin', (int) $this->auth->id())),
             // Komentar belum dibaca per kartu (satu query untuk semua halaman)
             'unreadComments' => (new \App\Models\M_komentar())->unreadCounts(
                 $this->userKodebpr, $periodeId, (int) $this->auth->id(), \App\Models\M_komentar::GROUP_TAHUNAN
@@ -211,6 +184,44 @@ class Showtahunan extends Controller
             ->setHeader('Content-Type', 'application/zip')
             ->setHeader('Content-Disposition', 'attachment; filename="' . $zipFileName . '"')
             ->setHeader('Content-Length', (string) strlen($content))
+            ->setBody($content);
+    }
+    /** PDF Laporan Tahunan lengkap (cover + daftar isi + Kepengurusan dan Kepemilikan s.d. Dokumen Pendukung, tanpa Transparansi). */
+    public function exportPdf()
+    {
+        if ($redirect = $this->checkAuth()) {
+            return $redirect;
+        }
+        $kodebpr = $this->userKodebpr;
+        $periodeId = (int) session('active_periode');
+
+        [, $canGenerate] = $this->exportStatus($kodebpr, $periodeId);
+        if (!$canGenerate) {
+            return redirect()->to(base_url('Showtahunan'))
+                ->with('err', 'PDF belum dapat dibuat: masih ada bagian yang belum disetujui Direktur Utama.');
+        }
+        $periode = $this->periodeModel->find($periodeId);
+        if (!$periode) {
+            return redirect()->to('/periodetahunan');
+        }
+
+        @set_time_limit(300);
+        ignore_user_abort(true);
+
+        try {
+            $content = (new \App\Libraries\BukuTahunan($kodebpr, $periode))->build();
+        } catch (\Throwable $e) {
+            log_message('error', 'Showtahunan PDF: ' . $e->getMessage());
+            return redirect()->to(base_url('Showtahunan'))->with('err', 'Gagal membuat PDF Laporan Tahunan.');
+        }
+
+        $bpr = $this->infobprModel->getBprByKode($kodebpr) ?? [];
+        $namaBpr = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z0-9\s]/', '', $bpr['namabpr'] ?? 'BPR')));
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="Laporan Tahunan - ' . $namaBpr . ' - ' . $periode['tahun'] . '.pdf"')
+            ->setHeader('Content-Length', (string) strlen($content))
+            ->setHeader('Cache-Control', 'private, no-store')
             ->setBody($content);
     }
 }

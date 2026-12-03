@@ -321,11 +321,9 @@ class ShowFaktor extends TksBaseController
         if (!$c || $c[0] !== (string) $this->userKodebpr) {
             return $this->json(422, ['ok' => false, 'message' => 'Desain tidak valid.']);
         }
-        $used = $this->showfaktorModel->select('periode_id')->where(['kodebpr' => $this->userKodebpr, 'cover' => $cover])->findAll();
-        if ($used) {
-            $sem = $this->periodeModel->select('semester, tahun')->whereIn('id', array_column($used, 'periode_id'))->findAll();
-            $lbl = implode(', ', array_map(static fn($p) => 'Semester ' . $p['semester'] . ' ' . $p['tahun'], $sem)) ?: 'periode lain';
-            return $this->json(422, ['ok' => false, 'message' => 'Desain masih dipakai pada laporan ' . $lbl . '. Pilih cover lain terlebih dahulu.']);
+        // Desain dipakai bersama laporan Self Assessment & Laporan Tahunan
+        if ($used = CoverDesign::usedBy((string) $this->userKodebpr, $cover)) {
+            return $this->json(422, ['ok' => false, 'message' => 'Desain masih dipakai pada ' . implode(', ', $used) . '. Pilih cover lain terlebih dahulu.']);
         }
         $base = CoverDesign::customDir($c[0]) . $c[1];
         foreach ([$base, $base . '.json', substr($base, 0, -4) . '_t.jpg'] as $p) {

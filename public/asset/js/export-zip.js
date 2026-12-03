@@ -5,6 +5,9 @@
  *   <a href="/Url/export" data-export-zip data-stages='[[0,"Memeriksa…"],[40,"Membuat PDF…"]]'>EXPORT</a>
  *   <script src="/asset/js/export-zip.js" defer></script>
  *
+ * Opsional: data-mime="application/pdf" data-kind="PDF" (file selain ZIP), data-box="#id" (wadah loading bar;
+ * bawaan tepat setelah tombol). Satu tombol berjalan, tombol lain ikut dikunci.
+ *
  * Tahap server tidak bisa diukur -> progres estimasi hingga 90%; tahap unduh memakai Content-Length (90% -> 100%).
  * Server menolak (redirect) -> halaman dimuat ulang agar pesan flash tampil.
  */
@@ -37,7 +40,8 @@
     }
 
     function setup(btn) {
-        var stages = [[0, 'Menyiapkan file…'], [85, 'Mengemas file ZIP…']];
+        var MIME = btn.dataset.mime || 'application/zip', KIND = btn.dataset.kind || 'ZIP';
+        var stages = [[0, 'Menyiapkan file…'], [85, 'Mengemas file ' + KIND + '…']];
         try { if (btn.dataset.stages) stages = JSON.parse(btn.dataset.stages); } catch (e) { }
 
         var box = document.createElement('div');
@@ -47,7 +51,8 @@
         box.innerHTML = '<div class="ez-head"><span class="ez-stage"></span><span class="ez-pct">0%</span></div>'
             + '<div class="ez-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="ez-fill"></div></div>'
             + '<div class="ez-note"></div>';
-        btn.insertAdjacentElement('afterend', box);
+        var host = btn.dataset.box && document.querySelector(btn.dataset.box);
+        if (host) host.appendChild(box); else btn.insertAdjacentElement('afterend', box);
 
         var fill = box.querySelector('.ez-fill'), track = box.querySelector('.ez-track'), pctEl = box.querySelector('.ez-pct'),
             stage = box.querySelector('.ez-stage'), note = box.querySelector('.ez-note'), label = btn.innerHTML, timer = null;
@@ -61,17 +66,18 @@
         function setStage(p) {
             for (var i = stages.length - 1; i >= 0; i--) if (p >= stages[i][0]) { stage.textContent = stages[i][1]; return; }
         }
-        function reset() { clearInterval(timer); btn.innerHTML = label; btn.classList.remove('busy'); }
+        function reset() { clearInterval(timer); btn.innerHTML = label; lockAll(false); }
         function fail(msg) { reset(); box.classList.add('error'); stage.textContent = 'Export gagal'; note.textContent = msg; }
         function fileNameFrom(res) {
             var m = /filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i.exec(res.headers.get('Content-Disposition') || '');
-            return m ? decodeURIComponent(m[1]) : 'laporan.zip';
+            return m ? decodeURIComponent(m[1]) : 'laporan.' + KIND.toLowerCase();
         }
 
         btn.addEventListener('click', function (e) {
             e.preventDefault();
             if (btn.classList.contains('busy')) return;
-            btn.classList.add('busy');
+            lockAll(true);
+            document.querySelectorAll('.ez-box').forEach(function (b) { if (b !== box) b.hidden = true; });
             btn.textContent = 'Sedang menyiapkan file…';
             box.hidden = false;
             box.classList.remove('error', 'done');
@@ -90,18 +96,18 @@
                         return null;
                     }
                     if (!res.ok) throw new Error('Server error (HTTP ' + res.status + ').');
-                    if ((res.headers.get('Content-Type') || '').indexOf('application/zip') === -1) throw new Error('Respons server bukan file ZIP.');
+                    if ((res.headers.get('Content-Type') || '').indexOf(MIME) === -1) throw new Error('Respons server bukan file ' + KIND + '.');
 
                     clearInterval(timer);
                     var name = fileNameFrom(res), total = parseInt(res.headers.get('Content-Length') || '0', 10);
-                    stage.textContent = 'Mengunduh file ZIP…';
+                    stage.textContent = 'Mengunduh file ' + KIND + '…';
                     setPct(90);
                     if (!res.body || !res.body.getReader || !total) return res.blob().then(function (b) { return [b, name]; });
 
                     var reader = res.body.getReader(), chunks = [], got = 0;
                     return (function pump() {
                         return reader.read().then(function (r) {
-                            if (r.done) return [new Blob(chunks, { type: 'application/zip' }), name];
+                            if (r.done) return [new Blob(chunks, { type: MIME }), name];
                             chunks.push(r.value);
                             got += r.value.length;
                             setPct(90 + (got / total) * 10);
@@ -120,7 +126,7 @@
                     setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
                     setPct(100);
                     box.classList.add('done');
-                    stage.textContent = 'Selesai — file ZIP berhasil diunduh';
+                    stage.textContent = 'Selesai — file ' + KIND + ' berhasil diunduh';
                     note.textContent = out[1];
                     reset();
                 })
@@ -129,6 +135,7 @@
     }
 
     var links = document.querySelectorAll('a[data-export-zip]');
+    function lockAll(on) { links.forEach(function (l) { l.classList.toggle('busy', on); }); }
     if (links.length) {
         injectCss();
         links.forEach(setup);

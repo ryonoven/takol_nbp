@@ -76,6 +76,60 @@ class CoverDesign
         return array_map(static fn($t) => $t[0], self::templates());
     }
 
+    // ───────────────────────── cover laporan tahunan ─────────────────────────
+
+    /** Judul cover laporan tahunan untuk renderCover(): [kicker, [baris judul], catatan]. */
+    public const TAHUNAN_TITLE = [null, ['LAPORAN TAHUNAN'], null];
+
+    public static function tahunanPeriode(int|string $tahun): string
+    {
+        return 'TAHUN BUKU ' . $tahun;
+    }
+
+    /**
+     * Template untuk laporan tahunan: hanya template vektor (gambar bawaan lama sudah memuat judul Self Assessment).
+     * [nilai => nama]
+     */
+    public static function tahunanChoices(): array
+    {
+        return array_filter(self::choices(), static fn($k) => str_starts_with($k, 'tpl:'), ARRAY_FILTER_USE_KEY);
+    }
+
+    /** Thumbnail template versi laporan tahunan (fallback ke thumbnail umum). */
+    public static function tahunanThumbUrl(string $key): string
+    {
+        $f = 'assets/img/covers/thumb-tahunan-' . preg_replace('/[^a-z0-9]+/', '-', strtolower(substr($key, 4))) . '.jpg';
+        return is_file(FCPATH . $f) ? base_url($f) : self::thumbUrl($key);
+    }
+
+    /** Nilai cover sah untuk BPR: template (opsional hanya vektor) atau desain unggahan milik BPR sendiri. */
+    public static function isValidFor(string $cover, string $kodebpr, bool $vectorOnly = false): bool
+    {
+        if (isset(self::templates()[$cover])) {
+            return !$vectorOnly || str_starts_with($cover, 'tpl:');
+        }
+        $c = self::parseCustom($cover);
+        return $c && $c[0] === $kodebpr && is_file(self::customDir($c[0]) . $c[1]);
+    }
+
+    /** Laporan yang masih memakai desain ini (Self Assessment semesteran & laporan tahunan): daftar label. */
+    public static function usedBy(string $kodebpr, string $cover): array
+    {
+        $db = db_connect();
+        $out = [];
+        foreach ($db->table('showfaktor s')->select('p.semester, p.tahun')->join('periode_semesteran p', 'p.id = s.periode_id', 'left')
+            ->where(['s.kodebpr' => $kodebpr, 's.cover' => $cover])->get()->getResultArray() as $r) {
+            $out[] = 'Self Assessment Semester ' . ($r['semester'] ?? '?') . ' ' . ($r['tahun'] ?? '');
+        }
+        if ($db->tableExists('tahunancover')) {
+            foreach ($db->table('tahunancover c')->select('p.tahun')->join('periode_tahunan p', 'p.id = c.periode_id', 'left')
+                ->where(['c.kodebpr' => $kodebpr, 'c.cover' => $cover])->get()->getResultArray() as $r) {
+                $out[] = 'Laporan Tahunan ' . ($r['tahun'] ?? '');
+            }
+        }
+        return $out;
+    }
+
     public static function thumbUrl(string $key): string
     {
         return base_url('assets/img/covers/thumb-' . preg_replace('/[^a-z0-9]+/i', '-', strtolower(str_replace('tpl:', '', $key))) . '.jpg');
