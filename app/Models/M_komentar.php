@@ -31,6 +31,7 @@ class M_komentar extends Model
         'Ikhtisarkeuangan' => ['Ikhtisar Data Keuangan Penting', 'transparansi_comments', null, 'Ikhtisarkeuangan'],
         'Kualitasaset' => ['Kualitas Aset Produktif & Rasio Keuangan', 'transparansi_comments', null, 'Kualitasaset'],
         'Strukturorganisasi' => ['Struktur Organisasi', 'transparansi_comments', null, 'Strukturorganisasi'],
+        'Katapengantar' => ['Kata Pengantar', 'transparansi_comments', null, 'Katapengantar'],
         'Jaringankantor' => ['Jumlah, Jenis, dan Lokasi Kantor', 'transparansi_comments', null, 'Jaringankantor'],
         'Komposisisdm' => ['Komposisi Sumber Daya Manusia', 'transparansi_comments', null, 'Komposisisdm'],
         'Posisikeuangan' => ['Laporan Posisi Keuangan', 'transparansi_comments', null, 'Posisikeuangan'],
@@ -93,7 +94,7 @@ class M_komentar extends Model
     ];
 
     /** Kelompok halaman (untuk badge ringkasan, mis. kartu Showtahunan / Showsaf). */
-    public const GROUP_TAHUNAN = ['Datapengurus', 'Datapejabat', 'Kepemilikan', 'Ikhtisarkeuangan', 'Kualitasaset', 'Strukturorganisasi', 'Jaringankantor', 'Komposisisdm', 'Posisikeuangan', 'Labarugi', 'Komitmenkontinjensi', 'Perubahanekuitas', 'Aruskas', 'Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan',
+    public const GROUP_TAHUNAN = ['Katapengantar', 'Datapengurus', 'Datapejabat', 'Kepemilikan', 'Ikhtisarkeuangan', 'Kualitasaset', 'Strukturorganisasi', 'Jaringankantor', 'Komposisisdm', 'Posisikeuangan', 'Labarugi', 'Komitmenkontinjensi', 'Perubahanekuitas', 'Aruskas', 'Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan',
         'Perkembanganpasar', 'Kerjasamabpr', 'Kegiatanpengembangan', 'Laporanakuntan', 'Suratpernyataandireksi', 'Dokumenpendukung'];
     public const GROUP_SAF = ['Penerapansafst', 'Laporanpdfsaf'];
 

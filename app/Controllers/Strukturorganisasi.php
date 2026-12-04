@@ -20,63 +20,10 @@ class Strukturorganisasi extends TahunanSingleController
 {
     protected const MODEL = M::class;
 
-    /** Tag yang diizinkan pada penjelasan (tanpa atribut). */
-    private const ALLOWED_TAGS = ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'ol', 'ul', 'li', 'div', 'blockquote'];
-
     private function gambarUrl(?array $row): string
     {
         $g = (string) ($row['gambar'] ?? '');
         return $g === '' ? '' : site_url('strukturorganisasi/gambar') . '?v=' . substr(md5($g), 0, 8);
-    }
-
-    /**
-     * Bersihkan HTML editor: hanya ALLOWED_TAGS tanpa atribut; tag lain dibuka (isinya dipertahankan).
-     * Mengembalikan [html, panjang teks].
-     */
-    private static function cleanHtml(string $html): array
-    {
-        $html = trim($html);
-        if ($html === '' || trim(strip_tags($html)) === '') {
-            return ['', 0];
-        }
-        $doc = new \DOMDocument();
-        libxml_use_internal_errors(true);
-        $doc->loadHTML('<?xml encoding="UTF-8"><div id="root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
-        libxml_clear_errors();
-        $root = $doc->getElementById('root');
-        if (!$root) {
-            return [esc(strip_tags($html)), mb_strlen(strip_tags($html))];
-        }
-        $walk = static function (\DOMNode $node) use (&$walk): void {
-            for ($i = $node->childNodes->length - 1; $i >= 0; $i--) {
-                $c = $node->childNodes->item($i);
-                if ($c instanceof \DOMElement) {
-                    $walk($c);
-                    $tag = strtolower($c->nodeName);
-                    if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'img', 'svg', 'video', 'audio', 'form', 'input', 'button', 'textarea', 'select'], true)) {
-                        $node->removeChild($c);
-                    } elseif (!in_array($tag, self::ALLOWED_TAGS, true)) {
-                        while ($c->firstChild) {
-                            $node->insertBefore($c->firstChild, $c);
-                        }
-                        $node->removeChild($c);
-                    } else {
-                        while ($c->attributes->length) {
-                            $c->removeAttribute($c->attributes->item(0)->nodeName);
-                        }
-                    }
-                } elseif ($c->nodeType === XML_COMMENT_NODE || $c->nodeType === XML_PI_NODE) {
-                    $node->removeChild($c);
-                }
-            }
-        };
-        $walk($root);
-        $out = '';
-        foreach ($root->childNodes as $c) {
-            $out .= $doc->saveHTML($c);
-        }
-        $text = trim(html_entity_decode(strip_tags($out), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        return [$text === '' ? '' : trim($out), mb_strlen($text)];
     }
 
     // ------------------------------------------------------------------ halaman

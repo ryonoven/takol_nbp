@@ -40,6 +40,7 @@ class BukuTahunan
 
     /** Bagian yang dirender di sini: link => jenis */
     private const NATIVE = [
+        'Katapengantar' => 'pengantar',
         'Datapengurus' => 'people',
         'Datapejabat' => 'people',
         'Kepemilikan' => 'list',
@@ -48,7 +49,7 @@ class BukuTahunan
         'Kualitasaset' => 'kualitas',
         'Penjelasannpl' => 'npl',
         'Strukturorganisasi' => 'struktur',
-        'Jaringankantor' => 'list',
+        'Jaringankantor' => 'cards',
         'Komposisisdm' => 'sdm',
         'Posisikeuangan' => 'keuangan',
         'Labarugi' => 'keuangan',
@@ -57,7 +58,7 @@ class BukuTahunan
         'Aruskas' => 'keuangan',
     ];
 
-    private const LANDSCAPE = ['Jaringankantor', 'Perubahanekuitas'];
+    private const LANDSCAPE = ['Perubahanekuitas'];
 
     private array $tmp = [];
     private array $bpr;
@@ -200,6 +201,11 @@ class BukuTahunan
         return ['cfg' => $cfg, 'm' => $m, 'rows' => $rows, 'labels' => self::labels($m)];
     }
 
+    private function dataCards(string $link): ?array
+    {
+        return $this->dataList($link);
+    }
+
     private function dataList(string $link): ?array
     {
         $d = $this->dataPeople($link);
@@ -223,6 +229,18 @@ class BukuTahunan
             $out[$k] = [$l, $t];
         }
         return $out;
+    }
+
+    private function dataPengantar(): ?array
+    {
+        $row = $this->single(\App\Models\M_katapengantar::class);
+        $html = (string) ($row['isi'] ?? '');
+        if (trim(strip_tags($html)) === '') {
+            return null;
+        }
+        // Sudah dibersihkan saat simpan; dijaga lagi (tanpa atribut)
+        $html = strip_tags($html, '<p><br><b><strong><i><em><u><ol><ul><li><div><blockquote>');
+        return ['html' => preg_replace('/<(\w+)\s[^>]*>/', '<$1>', $html)];
     }
 
     private function dataRiwayat(): ?array
@@ -302,14 +320,24 @@ class BukuTahunan
         $perPage = 34;
         $tocPages = max(1, (int) ceil(count($lines) / $perPage));
 
-        $start = 1 + $tocPages + 1; // cover + daftar isi
-        $total = $start - 1;
+        // Urutan halaman: cover, kata pengantar (sebelum daftar isi), daftar isi, bagian lain
+        $isFront = static fn(array $p) => $p['group'] === 'pengantar';
+        $start = 2;
         foreach ($parts as &$p) {
-            $p['start'] = $p['pages'] ? $start : null;
-            $start += $p['pages'];
-            $total += $p['pages'];
+            if ($isFront($p)) {
+                $p['start'] = $p['pages'] ? $start : null;
+                $start += $p['pages'];
+            }
+        }
+        $start += $tocPages;
+        foreach ($parts as &$p) {
+            if (!$isFront($p)) {
+                $p['start'] = $p['pages'] ? $start : null;
+                $start += $p['pages'];
+            }
         }
         unset($p);
+        $total = $start - 1;
 
         $pdf = new BukuPdf();
         $pdf->SetAutoPageBreak(false);
@@ -322,13 +350,34 @@ class BukuTahunan
         $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
         $pdf->useTemplate($tpl);
 
-        // Daftar isi
         $links = [];
         foreach ($parts as $i => $p) {
             if ($p['start']) {
                 $links[$i] = $pdf->AddLink();
             }
         }
+        $put = function (int $i, array $p) use ($pdf, &$links, $nama, $tahun, &$total): void {
+            $n = $pdf->setSourceFile($p['file']);
+            for ($k = 1; $k <= $n; $k++) {
+                $tpl = $pdf->importPage($k);
+                $size = $pdf->getTemplateSize($tpl);
+                $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
+                $pdf->useTemplate($tpl);
+                if ($k === 1) {
+                    $pdf->SetLink($links[$i], 0, $pdf->PageNo());
+                }
+                $this->footer($pdf, $nama, $tahun, $total);
+            }
+        };
+
+        // Kata pengantar
+        foreach ($parts as $i => $p) {
+            if ($p['start'] && $isFront($p)) {
+                $put($i, $p);
+            }
+        }
+
+        // Daftar isi
         foreach (array_chunk($lines, $perPage) as $n => $chunk) {
             $pdf->AddPage('P', 'A4');
             $pdf->SetMargins(20, 20, 20);
@@ -385,19 +434,8 @@ class BukuTahunan
 
         // Bagian
         foreach ($parts as $i => $p) {
-            if (!$p['start']) {
-                continue;
-            }
-            $n = $pdf->setSourceFile($p['file']);
-            for ($k = 1; $k <= $n; $k++) {
-                $tpl = $pdf->importPage($k);
-                $size = $pdf->getTemplateSize($tpl);
-                $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
-                $pdf->useTemplate($tpl);
-                if ($k === 1) {
-                    $pdf->SetLink($links[$i], 0, $pdf->PageNo());
-                }
-                $this->footer($pdf, $nama, $tahun, $total);
+            if ($p['start'] && !$isFront($p)) {
+                $put($i, $p);
             }
         }
         return $pdf->Output('S');

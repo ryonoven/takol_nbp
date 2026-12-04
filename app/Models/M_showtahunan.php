@@ -8,6 +8,7 @@ class M_showtahunan extends Model
 {
     /** key => [judul kelompok, ikon Font Awesome, warna] */
     public const GROUPS = [
+        'pengantar' => ['Kata Pengantar', 'fa-feather-alt', '#64748b'],
         'pengurus' => ['Kepengurusan dan Kepemilikan', 'fa-users', '#0ea5e9'],
         'usaha' => ['Perkembangan Usaha BPR', 'fa-chart-line', '#8b5cf6'],
         'strategi' => ['Strategi dan Kebijakan Manajemen', 'fa-chess', '#f59e0b'],
@@ -20,6 +21,7 @@ class M_showtahunan extends Model
 
     public const SECTIONS = [
         // Belum termasuk isi ZIP APOLO -> tidak menjadi syarat export (gate = false)
+        ['name' => 'Kata Pengantar Laporan Tahunan', 'link' => 'Katapengantar', 'table' => 'katapengantar', 'gate' => false, 'group' => 'pengantar', 'code' => 'KP'],
         ['name' => 'Data Direksi dan Dewan Komisaris', 'link' => 'Datapengurus', 'table' => 'datapengurus', 'gate' => false, 'group' => 'pengurus', 'code' => 'A.01.01'],
         ['name' => 'Data Pejabat Eksekutif', 'link' => 'Datapejabat', 'table' => 'datapejabat', 'gate' => false, 'group' => 'pengurus', 'code' => 'A.01.02'],
         ['name' => 'Kepemilikan', 'link' => 'Kepemilikan', 'table' => 'kepemilikan', 'gate' => false, 'group' => 'pengurus', 'code' => 'A.02.00'],

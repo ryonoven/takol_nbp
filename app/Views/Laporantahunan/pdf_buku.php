@@ -87,6 +87,8 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
         .struktur img { max-width: 100%; max-height: 17cm; }
         .html-body p { margin: 0 0 5pt; text-align: justify; }
         .html-body ul, .html-body ol { margin: 0 0 5pt 14pt; padding: 0; }
+        .pengantar { font-size: 10.5pt; line-height: 1.5; }
+        .pengantar p { margin: 0 0 7pt; text-align: justify; }
         <?php if ($landscape): ?>
             body { font-size: 8pt; }
             table.t th { font-size: 7pt; }
@@ -115,17 +117,28 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
     </table>
     <hr style="border:none; border-top:1.5pt solid #000; margin:0 0 10pt;">
 
-    <p class="jdl" style="font-size:12pt;"><?= esc(mb_strtoupper($sec['name'])) ?></p>
-    <p class="jdl"><?= esc(mb_strtoupper($namabpr)) ?></p>
-    <p class="jdl">TAHUN <?= esc((string) $tahun) ?></p>
-    <p class="kode">Form <?= esc($sec['code']) ?></p>
+    <?php if ($kind === 'pengantar'): ?>
+        <p class="jdl" style="font-size:14pt; margin:6pt 0 16pt; letter-spacing:1pt;">KATA PENGANTAR</p>
+    <?php else: ?>
+        <p class="jdl" style="font-size:12pt;"><?= esc(mb_strtoupper($sec['name'])) ?></p>
+        <p class="jdl"><?= esc(mb_strtoupper($namabpr)) ?></p>
+        <p class="jdl">TAHUN <?= esc((string) $tahun) ?></p>
+        <p class="kode">Form <?= esc($sec['code']) ?></p>
+    <?php endif; ?>
 
     <?php switch ($kind):
-        case 'people': ?>
+        case 'pengantar': ?>
+            <div class="html-body pengantar"><?= $d['html'] ?></div>
+            <?php break;
+
+        case 'people':
+        case 'cards':
+            // cards = daftar non-orang (mis. Jaringan Kantor): label kepala dari kolom jenis, tanpa foto, + total & catatan
+            $tag = $kind === 'cards' ? 'jeniskantor' : 'jabatan'; ?>
             <?php foreach ($d['rows'] as $i => $r): ?>
                 <div class="person">
                     <div class="person-head"><?= ($i + 1) ?>. <?= esc((string) ($r['nama'] ?? '-')) ?>
-                        <?php if (trim((string) ($r['jabatan'] ?? '')) !== ''): ?><small> — <?= esc($r['jabatan']) ?></small><?php endif; ?></div>
+                        <?php if (trim((string) ($r[$tag] ?? '')) !== ''): ?><small> — <?= esc($r[$tag]) ?></small><?php endif; ?></div>
                     <table style="width:100%; border-collapse:collapse;">
                         <tr>
                             <?php if ($d['m']::HAS_FOTO): ?>
@@ -135,7 +148,7 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
                             <?php endif; ?>
                             <td style="vertical-align:top; padding:0;">
                                 <table class="kv">
-                                    <?php foreach ($d['cfg']['fields'] as $f): if (in_array($f, ['nama', 'jabatan'], true) || !isset($d['labels'][$f])) continue; ?>
+                                    <?php foreach ($d['cfg']['fields'] as $f): if (in_array($f, ['nama', $tag], true) || !isset($d['labels'][$f])) continue; ?>
                                         <tr><td class="k"><?= esc($d['labels'][$f][0]) ?></td><td><?= $val($r, $f, $d['labels'][$f][1]) ?></td></tr>
                                     <?php endforeach; ?>
                                 </table>
@@ -144,6 +157,12 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
                     </table>
                 </div>
             <?php endforeach; ?>
+            <?php if ($kind === 'cards'): ?>
+                <?php if ($sum = $d['cfg']['totalSum']): ?>
+                    <table class="kv" style="border:.75pt solid #999; margin-top:10pt;"><tr><td class="k">Jumlah <?= esc($sum[1]) ?></td><td><b><?= $num(array_sum(array_map(static fn($r) => (float) ($r[$sum[0]] ?? 0), $d['rows']))) ?></b> (<?= count($d['rows']) ?> kantor)</td></tr></table>
+                <?php endif; ?>
+                <?php if (($d['noteText'] ?? '') !== ''): ?><?= $penjelasan($d['noteText'], $d['cfg']['note']) ?><?php endif; ?>
+            <?php endif; ?>
             <?php break;
 
         case 'list':

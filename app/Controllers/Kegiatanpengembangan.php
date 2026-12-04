@@ -454,7 +454,7 @@ class Kegiatanpengembangan extends Controller
             'pihakPelaksana' => M_kegiatanpengembangan::PIHAK_PELAKSANA,
             'keterangan' => M_kegiatanpengembangan::keteranganOf($rows),
         ]));
-        $pdf->setPaper('A4', 'landscape');
+        $pdf->setPaper('A4', 'portrait');
         $pdf->render();
 
         $filename = 'LTBPRK-' . M_kegiatanpengembangan::FORM_CODE . '-' . preg_replace('/[^A-Za-z0-9]/', '', (string) ($periode['jenispelaporan'] ?? ''))

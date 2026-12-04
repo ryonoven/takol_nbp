@@ -434,7 +434,7 @@ class Bidusahathn extends Controller
             'jenis' => M_bidusahathn::JENIS,
             'keterangan' => M_bidusahathn::keteranganOf($rows),
         ]));
-        $pdf->setPaper('A4', 'landscape');
+        $pdf->setPaper('A4', 'portrait');
         $pdf->render();
 
         $filename = 'LTBPRK-' . M_bidusahathn::FORM_CODE . '-' . preg_replace('/[^A-Za-z0-9]/', '', (string) ($periode['jenispelaporan'] ?? ''))

@@ -88,7 +88,7 @@ $tgl = static function (?string $at) use ($bulan): string {
         </section>
     <?php endforeach; ?>
 
-    <?php /* ── Cover PDF laporan tahunan (Covertahunan) ── */
+    <?php
     $cv = $cover;
     $cvCur = $cv['current'] ?: \App\Controllers\Covertahunan::DEFAULT;
     $cvCustom = null;
@@ -172,31 +172,42 @@ $tgl = static function (?string $at) use ($bulan): string {
 
     <section class="pu-card st-export">
         <div class="pu-card-body">
-            <?php if ($warnings): ?>
-                <div class="pu-note warn"><i class="fas fa-lock"></i> <span><b><?= $canGenerate ? 'Perhatian:' : 'Export terkunci.' ?></b>
-                    <?php foreach ($warnings as $w): ?> <?= esc($w) ?><?php endforeach; ?></span></div>
-            <?php else: ?>
-                <div class="pu-note ok"><i class="fas fa-check-circle"></i> Seluruh bagian wajib telah disetujui Direktur Utama. File siap di-export.</div>
-            <?php endif; ?>
+            <?php foreach ([
+                ['zip', 'fa-file-archive', 'Export APOLO OJK (.ZIP)', 'formulir APOLO (A0301, A0304, A0305, A0400, A0502–A0504, A0506, A05072, C0100, D0000, E0100–E1100, F0000)', $zipPending],
+                ['pdf', 'fa-file-pdf', 'PDF Laporan Tahunan', 'bagian lainnya (Kata Pengantar, A0101, A0102, A0200, A0302, A0303, A0501, A0505, A05071, B0100–B0500)', $pdfPending],
+            ] as [$k, $ic, $lbl, $rule, $pend]): ?>
+                <div class="pu-note st-req <?= $pend ? 'warn' : 'ok' ?>">
+                    <i class="fas <?= $pend ? 'fa-lock' : 'fa-check-circle' ?>"></i>
+                    <span><b><?= $lbl ?>:</b> syarat <?= $rule ?> terisi dan disetujui Direktur Utama.
+                        <?php if ($pend): ?>
+                            <span class="st-pend">Belum lengkap (<?= count($pend) ?>): <?= esc(implode(', ', $pend)) ?>.</span>
+                        <?php else: ?>
+                            Siap dibuat.
+                        <?php endif; ?></span>
+                </div>
+            <?php endforeach; ?>
             <p class="st-hint">Cek kembali seluruh data, pastikan informasi BPR dan data yang diperlukan telah terisi dengan benar.</p>
             <div class="st-exp-btns">
-                <?php if ($canGenerate): ?>
+                <?php if (!$zipPending): ?>
                     <a href="<?= base_url('Showtahunan/exportAllToZip') ?>" class="pu-btn pu-btn-primary st-zip" data-export-zip data-box="#stExpProg"
                         data-stages='[[0,"Memeriksa persetujuan Direktur Utama…"],[12,"Membuat TXT laporan tahunan…"],[30,"Membuat PDF laporan tahunan…"],[62,"Membuat TXT Laporan Transparansi…"],[82,"Mengemas file ZIP…"]]'>
                         <i class="fas fa-file-archive"></i> Export Pelaporan APOLO OJK (.ZIP)
                     </a>
+                <?php else: ?>
+                    <span class="pu-btn st-zip disabled" aria-disabled="true" title="Lengkapi formulir APOLO"><i class="fas fa-lock"></i> Export Pelaporan APOLO OJK (.ZIP)</span>
+                <?php endif; ?>
+                <?php if (!$pdfPending): ?>
                     <a href="<?= base_url('Showtahunan/exportPdf') ?>" class="pu-btn st-zip st-pdf" data-export-zip data-box="#stExpProg" data-mime="application/pdf" data-kind="PDF"
-                        title="Cover + daftar isi + Kepengurusan dan Kepemilikan s.d. Dokumen Pendukung (tanpa Transparansi Tata Kelola)"
+                        title="Cover + kata pengantar + daftar isi + Kepengurusan dan Kepemilikan s.d. Dokumen Pendukung (tanpa Transparansi Tata Kelola)"
                         data-stages='[[0,"Menyiapkan cover & data…"],[10,"Membuat halaman Kepengurusan & Perkembangan Usaha…"],[35,"Membuat halaman Kegiatan Usaha & SDM…"],[55,"Membuat Laporan Keuangan Tahunan…"],[72,"Menambahkan Laporan Akuntan, Surat Pernyataan & Dokumen Pendukung…"],[86,"Menyusun daftar isi & menggabungkan PDF…"]]'>
                         <i class="fas fa-file-pdf"></i> Generate PDF Laporan Tahunan
                     </a>
                 <?php else: ?>
-                    <span class="pu-btn st-zip disabled" aria-disabled="true"><i class="fas fa-lock"></i> Export Pelaporan APOLO OJK (.ZIP)</span>
-                    <span class="pu-btn st-zip disabled" aria-disabled="true"><i class="fas fa-lock"></i> Generate PDF Laporan Tahunan</span>
+                    <span class="pu-btn st-zip disabled" aria-disabled="true" title="Lengkapi bagian lainnya"><i class="fas fa-lock"></i> Generate PDF Laporan Tahunan</span>
                 <?php endif; ?>
             </div>
             <div id="stExpProg"></div>
-            <p class="st-hint st-pdf-note"><i class="fas fa-info-circle"></i> PDF Laporan Tahunan berisi cover terpilih, daftar isi, dan seluruh bagian dari Kepengurusan dan Kepemilikan s.d. Dokumen Pendukung (tanpa Transparansi Tata Kelola). Bagian yang belum diisi ditandai pada daftar isi.</p>
+            <p class="st-hint st-pdf-note"><i class="fas fa-info-circle"></i> PDF Laporan Tahunan berisi cover terpilih, kata pengantar, daftar isi, dan seluruh bagian dari Kepengurusan dan Kepemilikan s.d. Dokumen Pendukung (tanpa Transparansi Tata Kelola). Bagian yang belum diisi ditandai pada daftar isi.</p>
         </div>
     </section>
 </div>
@@ -320,6 +331,9 @@ $tgl = static function (?string $at) use ($bulan): string {
     .st-pdf { background: #fff; color: #b91c1c; border: 1.5px solid #fca5a5; }
     .st-pdf:hover { background: #fef2f2; color: #991b1b; text-decoration: none; }
     .st-pdf-note { text-align: center; font-size: .78rem; margin: 10px 0 0; }
+    .st-req { margin-bottom: 8px; align-items: flex-start; }
+    .st-req.ok { background: var(--okbg); color: #065f46; border-color: #a7f3d0; }
+    .st-pend { display: block; margin-top: 2px; font-size: .78rem; }
 
     /* Cover PDF */
     .cv-card { scroll-margin-top: 80px; }

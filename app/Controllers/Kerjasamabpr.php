@@ -447,7 +447,7 @@ class Kerjasamabpr extends Controller
             'reflembaga' => M_kerjasamabpr::REFLEMBAGA,
             'keterangan' => M_kerjasamabpr::keteranganOf($rows),
         ]));
-        $pdf->setPaper('A4', 'landscape');
+        $pdf->setPaper('A4', 'portrait');
         $pdf->render();
 
         $filename = 'LTBPRK-' . M_kerjasamabpr::FORM_CODE . '-' . preg_replace('/[^A-Za-z0-9]/', '', (string) ($periode['jenispelaporan'] ?? ''))

@@ -62,13 +62,35 @@ class Showtahunan extends Controller
         return null;
     }
 
+    /**
+     * Bagian syarat export ZIP (TXT APOLO OJK): A0301, A0304, A0305, A0400, A0502, A0503, A0504, A0506, A05072,
+     * C0100, D0000, E0100–E1100 (seluruh formulir Transparansi Tata Kelola) dan F0000.
+     */
+    private const ZIP_SECTIONS = [
+        'Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan', 'Perkembanganpasar',
+        'Kerjasamabpr', 'Kegiatanpengembangan', 'Laporanakuntan', 'Suratpernyataandireksi', 'Showtransparansi', 'Dokumenpendukung',
+    ];
+
+    /**
+     * Status export: [sections, zipPending, pdfPending] — nama bagian yang belum terisi & disetujui.
+     *  - ZIP (TXT APOLO): seluruh bagian ZIP_SECTIONS.
+     *  - PDF Laporan Tahunan: seluruh bagian LAINNYA (Kata Pengantar, A0101, A0102, A0200, A0302, A0303, A0501, A0505, A05071, B0100–B0500).
+     */
     private function exportStatus(string $kodebpr, int $periodeId): array
     {
         $sections = $this->showtahunanModel->getSections($kodebpr, $periodeId);
-        $pending = array_column(array_filter($sections, static fn($s) => $s['table'] && !$s['approved'] && ($s['gate'] ?? true)), 'name');
-
-        $warnings = $pending ? ['Persetujuan Direktur Utama belum lengkap: ' . implode(', ', $pending) . '.'] : [];
-        return [$sections, !$pending, $warnings];
+        $zip = $pdf = [];
+        foreach ($sections as $s) {
+            if (!$s['table'] || ($s['filled'] && $s['approved'])) {
+                continue;
+            }
+            if (in_array($s['link'], self::ZIP_SECTIONS, true)) {
+                $zip[] = $s['name'];
+            } else {
+                $pdf[] = $s['name'];
+            }
+        }
+        return [$sections, $zip, $pdf];
     }
 
     private function addExport(\ZipArchive $zip, string $controller, string $method): void
@@ -100,15 +122,15 @@ class Showtahunan extends Controller
         }
 
         $periodeId = (int) session('active_periode');
-        [$sections, $canGenerate, $warnings] = $this->exportStatus($this->userKodebpr, $periodeId);
+        [$sections, $zipPending, $pdfPending] = $this->exportStatus($this->userKodebpr, $periodeId);
 
         $data = [
             'judul' => 'Pelaporan Tahunan',
             'namabpr' => $this->infobprModel->getBprByKode($this->userKodebpr)['namabpr'] ?? null,
             'periode_tahun' => $this->periodeModel->find($periodeId)['tahun'] ?? 'N/A',
             'sections' => $sections,
-            'canGenerate' => $canGenerate,
-            'warnings' => $warnings,
+            'zipPending' => $zipPending,
+            'pdfPending' => $pdfPending,
             // Kartu cover PDF (pilih: PE/Admin)
             'cover' => Covertahunan::cardData($this->userKodebpr, $periodeId,
                 service('authorization')->inGroup('pe', (int) $this->auth->id()) || service('authorization')->inGroup('admin', (int) $this->auth->id())),
@@ -135,10 +157,10 @@ class Showtahunan extends Controller
         $kodebpr = $this->userKodebpr;
         $periodeId = (int) session('active_periode');
 
-        [, $canGenerate] = $this->exportStatus($kodebpr, $periodeId);
-        if (!$canGenerate) {
+        [, $pending] = $this->exportStatus($kodebpr, $periodeId);
+        if ($pending) {
             return redirect()->to(base_url('Showtahunan'))
-                ->with('err', 'ZIP belum dapat dibuat: masih ada bagian yang belum disetujui Direktur Utama.');
+                ->with('err', 'ZIP belum dapat dibuat. Belum terisi / belum disetujui Direktur Utama: ' . implode(', ', $pending) . '.');
         }
 
         // Render ±9 PDF ±20 TXT bisa melewati batas default 30 detik.
@@ -163,8 +185,6 @@ class Showtahunan extends Controller
             }
         }
 
-        // 2. Laporan Transparansi: Penjelasan Umum s.d. Pemberian Dana Kegiatan Sosial & Politik.
-        //    Bagian opsional tanpa data dilewati (sama dengan aturan halaman Laporan Transparansi).
         foreach ((new M_showtransparansi())->getSections($kodebpr, $periodeId) as $s) {
             if ($s['export'] && $s['hasData']) {
                 $this->addExport($zip, $s['controller'], $s['export']);
@@ -195,10 +215,10 @@ class Showtahunan extends Controller
         $kodebpr = $this->userKodebpr;
         $periodeId = (int) session('active_periode');
 
-        [, $canGenerate] = $this->exportStatus($kodebpr, $periodeId);
-        if (!$canGenerate) {
+        [, , $pending] = $this->exportStatus($kodebpr, $periodeId);
+        if ($pending) {
             return redirect()->to(base_url('Showtahunan'))
-                ->with('err', 'PDF belum dapat dibuat: masih ada bagian yang belum disetujui Direktur Utama.');
+                ->with('err', 'PDF belum dapat dibuat. Belum terisi / belum disetujui Direktur Utama: ' . implode(', ', $pending) . '.');
         }
         $periode = $this->periodeModel->find($periodeId);
         if (!$periode) {

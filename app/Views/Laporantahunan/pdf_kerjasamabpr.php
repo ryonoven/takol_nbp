@@ -1,6 +1,6 @@
 <?php
 /**
- * PDF Kerja Sama BPR dengan Bank atau Lembaga Lain (Dompdf, A4 landscape).
+ * PDF Kerja Sama BPR dengan Bank atau Lembaga Lain (Dompdf, A4 portrait).
  * Variabel: $rows, $bpr, $tahun, $logo, $reflembaga, $keterangan
  */
 $namabpr = (string) ($bpr['namabpr'] ?? '');
@@ -17,11 +17,13 @@ $cell = static fn($s) => trim((string) $s) === '' ? '-' : nl2br(esc(trim((string
         body { margin: 0; font-family: Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.4; color: #000; }
         .header-bpr { margin-top: -1.1cm; margin-bottom: 8pt; }
         .jdl { text-align: center; font-weight: bold; margin: 0; }
-        table.data { width: 100%; border-collapse: collapse; margin-top: 12pt; }
-        table.data th, table.data td { border: 0.75pt solid #555; padding: 4pt 5pt; vertical-align: top; }
-        table.data th { background: #e8eaf6; font-size: 9pt; text-align: center; }
-        table.data tr { page-break-inside: avoid; }
         .c { text-align: center; }
+        .rec { border: 0.75pt solid #999; margin-top: 10pt; page-break-inside: avoid; }
+        .rec-head { background: #dfe6ee; padding: 4pt 7pt; font-weight: bold; font-size: 10pt; }
+        .rec-head small { font-weight: normal; color: #333; }
+        table.kv { width: 100%; border-collapse: collapse; }
+        table.kv td { border-top: 0.5pt solid #ccc; padding: 4pt 7pt; vertical-align: top; }
+        table.kv td.k { width: 36%; background: #f1f4f8; font-weight: bold; font-size: 9pt; }
     </style>
 </head>
 
@@ -49,32 +51,19 @@ $cell = static fn($s) => trim((string) $s) === '' ? '-' : nl2br(esc(trim((string
     <p class="jdl"><?= esc(mb_strtoupper($namabpr)) ?></p>
     <p class="jdl">TAHUN <?= esc((string) $tahun) ?></p>
 
-    <table class="data">
-        <thead>
-            <tr>
-                <th style="width:4%;">No</th>
-                <th style="width:9%;">Lembaga</th>
-                <th style="width:17%;">Nama Bank / Lembaga</th>
-                <th style="width:13%;">Sandi Bank / NPWP</th>
-                <th style="width:17%;">Jenis Kerja Sama</th>
-                <th style="width:30%;">Uraian Kerja Sama</th>
-                <th style="width:10%;">Tgl Mulai</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php foreach ($rows as $i => $r): ?>
-                <tr>
-                    <td class="c"><?= $i + 1 ?></td>
-                    <td><?= esc($reflembaga[$r['reflembaga']] ?? $r['reflembaga']) ?></td>
-                    <td><?= $cell($r['namabank']) ?></td>
-                    <td><?= esc($r['sandibank'] !== '' ? $r['sandibank'] : ($r['npwp'] !== '' ? $r['npwp'] : '-')) ?></td>
-                    <td><?= $cell($r['jeniskerjasama']) ?></td>
-                    <td><?= $cell($r['uraiankerjasama']) ?></td>
-                    <td class="c"><?= esc(date('d-m-Y', strtotime($r['tglkerjasama']))) ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
+    <?php foreach ($rows as $i => $r): ?>
+        <div class="rec">
+            <div class="rec-head"><?= $i + 1 ?>. <?= $cell($r['namabank']) ?> <small>— <?= esc($reflembaga[$r['reflembaga']] ?? $r['reflembaga']) ?></small></div>
+            <table class="kv">
+                <tr><td class="k">Lembaga</td><td><?= esc($reflembaga[$r['reflembaga']] ?? $r['reflembaga']) ?></td></tr>
+                <tr><td class="k">Nama Bank / Lembaga</td><td><?= $cell($r['namabank']) ?></td></tr>
+                <tr><td class="k">Sandi Bank / NPWP</td><td><?= esc($r['sandibank'] !== '' ? $r['sandibank'] : ($r['npwp'] !== '' ? $r['npwp'] : '-')) ?></td></tr>
+                <tr><td class="k">Jenis Kerja Sama</td><td><?= $cell($r['jeniskerjasama']) ?></td></tr>
+                <tr><td class="k">Uraian Kerja Sama</td><td><?= $cell($r['uraiankerjasama']) ?></td></tr>
+                <tr><td class="k">Tanggal Mulai Kerja Sama</td><td><?= esc(date('d-m-Y', strtotime($r['tglkerjasama']))) ?></td></tr>
+            </table>
+        </div>
+    <?php endforeach; ?>
 
     <?php if (trim((string) $keterangan) !== ''): ?>
         <p style="margin-top:10pt;"><b>Keterangan:</b><br><?= $cell($keterangan) ?></p>
