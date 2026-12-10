@@ -226,8 +226,12 @@ $doneCount = count(array_filter($sections, static fn($s) => $s['done']));
         <i class="fas <?= $complete ? 'fa-file-pdf' : 'fa-layer-group' ?>" data-merged-icon></i>
         <div class="dp-merged-info">
             <strong>PDF Gabungan Dokumen Pendukung</strong>
-            <small>Bagian 2 + 3 + 4 digabung menjadi satu file untuk ZIP laporan tahunan:</small>
+            <?php $lbLink = '<a href="' . site_url('laporanberkelanjutan') . '">Laporan Berkelanjutan</a>'; ?>
+            <small>Bagian 2 + 3 + 4<?= in_array($lbStatus, ['pdf', 'form'], true) ? ' + ' . $lbLink . ($lbStatus === 'pdf' ? ' (PDF terlampir)' : ' (dari formulir)') : '' ?> digabung menjadi satu file untuk ZIP laporan tahunan:</small>
             <code><?= esc($mergedName) ?></code>
+            <?php if (!in_array($lbStatus, ['pdf', 'form'], true)): ?>
+                <small class="dp-lbwarn"><i class="fas fa-exclamation-triangle"></i> <?= $lbLink ?> <?= $lbStatus === 'kurang' ? 'belum lengkap' : 'belum diisi' ?> — belum ikut digabung. Lengkapi semua isian formulir atau unggah PDF-nya.</small>
+            <?php endif; ?>
             <small data-merged-status><?= $complete ? 'Siap — termasuk otomatis dalam ZIP laporan tahunan.' : 'Tersedia setelah ketiga dokumen diunggah.' ?></small>
         </div>
         <a href="<?= $base ?>/gabungan" target="_blank" rel="noopener" class="dp-btn dp-btn-primary" data-merged-link <?= $complete ? '' : 'hidden' ?>>
@@ -333,6 +337,8 @@ $doneCount = count(array_filter($sections, static fn($s) => $s['done']));
     .dp-merged-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .dp-merged-info code { font-size: .82rem; color: #334155; word-break: break-all; background: none; padding: 0; }
     .dp-merged-info small { color: #64748b; }
+    .dp-merged-info small.dp-lbwarn { color: #b45309; font-weight: 600; }
+    .dp-lbwarn a { color: inherit; text-decoration: underline; }
 
     .dp-toasts { position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 40px)); pointer-events: none; }
     .dp-toast { padding: 12px 16px; border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .15); border-left: 4px solid #10b981; font-size: .88rem; font-weight: 600; color: #1e293b; animation: dpIn .2s ease; }

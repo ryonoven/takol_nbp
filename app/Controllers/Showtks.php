@@ -187,10 +187,6 @@ class Showtks extends Controller
         ];
     }
 
-    /**
-     * Nilai yang disimpan ke tabel showtks (dipakai TXT). Analisis faktor selalu diisi (null bila faktor belum diisi)
-     * agar tidak tersisa teks lama.
-     */
     private function getTksData(string $kodebpr, $periodeId): array
     {
         $map = [

@@ -138,7 +138,8 @@ class Showsemesteran extends Controller
      * Status seluruh laporan + kelengkapan + syarat export.
      * @return array{reports: array, checks: array, canGenerate: bool, warnings: string[], gcgRow: ?array}
      */
-    private function status(string $kodebpr, int $periodeId, ?array $periode): array
+    /** Status persetujuan & kelengkapan satu BPR + periode (dipakai juga Monitoring admin). */
+    public static function status(string $kodebpr, int $periodeId, ?array $periode): array
     {
         $db = db_connect();
         $katA = strtoupper((string) ($periode['kategori'] ?? '')) === 'A';
@@ -217,20 +218,26 @@ class Showsemesteran extends Controller
         $pending = [];
         foreach (self::REPORTS as $key => [$name, $link, $icon, $approver]) {
             $done = 0;
+            $filledN = 0;
             $missing = [];
+            $states = [];
             foreach ($parts[$key] as $sub => $label) {
                 $r = $rows[$key][$sub] ?? null;
                 $n = (int) ($r['n'] ?? 0);
+                $filledN += $n > 0 ? 1 : 0;
                 if ($n > 0 && (int) $r['ok'] === $n) {
                     $done++;
+                    $states[] = [$label, 'ok'];
                 } else {
                     $missing[] = $label;
+                    $states[] = [$label, $n > 0 ? 'draft' : 'none'];
                 }
             }
             $total = count($parts[$key]);
             $reports[$key] = [
                 'name' => $name, 'link' => $link, 'icon' => $icon, 'approver' => $approver,
                 'done' => $done, 'total' => $total, 'approved' => $done === $total, 'missing' => $missing,
+                'filled' => $filledN, 'parts' => $states,
                 'rating' => $rating[$key] ?? null, 'comments' => 0,
             ];
             if ($done < $total) {

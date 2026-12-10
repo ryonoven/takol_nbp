@@ -162,10 +162,10 @@ class KataPengantarDraft
         return $v !== null && $v !== '';
     }
 
-    /** Rupiah ringkas: Rp 22,13 miliar / Rp 450,4 juta / Rp 125.000 */
+    /** Rupiah ringkas: Rp 22,13 miliar / Rp 450,4 juta / Rp 125.000 — $v dalam RIBUAN rupiah (satuan formulir keuangan). */
     private static function rp($v): string
     {
-        $v = (float) $v;
+        $v = (float) $v * 1000;
         $a = abs($v);
         foreach ([[1e12, 'triliun'], [1e9, 'miliar'], [1e6, 'juta']] as [$d, $u]) {
             if ($a >= $d) {

@@ -80,6 +80,7 @@ class CoverDesign
 
     /** Judul cover laporan tahunan untuk renderCover(): [kicker, [baris judul], catatan]. */
     public const TAHUNAN_TITLE = [null, ['LAPORAN TAHUNAN'], null];
+    public const BERKELANJUTAN_TITLE = [null, ['LAPORAN BERKELANJUTAN'], null];
 
     public static function tahunanPeriode(int|string $tahun): string
     {
@@ -96,9 +97,9 @@ class CoverDesign
     }
 
     /** Thumbnail template versi laporan tahunan (fallback ke thumbnail umum). */
-    public static function tahunanThumbUrl(string $key): string
+    public static function tahunanThumbUrl(string $key, string $kind = 'tahunan'): string
     {
-        $f = 'assets/img/covers/thumb-tahunan-' . preg_replace('/[^a-z0-9]+/', '-', strtolower(substr($key, 4))) . '.jpg';
+        $f = 'assets/img/covers/thumb-' . ($kind === 'lb' ? 'berkelanjutan' : 'tahunan') . '-' . preg_replace('/[^a-z0-9]+/', '-', strtolower(substr($key, 4))) . '.jpg';
         return is_file(FCPATH . $f) ? base_url($f) : self::thumbUrl($key);
     }
 
@@ -125,6 +126,12 @@ class CoverDesign
             foreach ($db->table('tahunancover c')->select('p.tahun')->join('periode_tahunan p', 'p.id = c.periode_id', 'left')
                 ->where(['c.kodebpr' => $kodebpr, 'c.cover' => $cover])->get()->getResultArray() as $r) {
                 $out[] = 'Laporan Tahunan ' . ($r['tahun'] ?? '');
+            }
+            if ($db->fieldExists('cover_lb', 'tahunancover')) {
+                foreach ($db->table('tahunancover c')->select('p.tahun')->join('periode_tahunan p', 'p.id = c.periode_id', 'left')
+                    ->where(['c.kodebpr' => $kodebpr, 'c.cover_lb' => $cover])->get()->getResultArray() as $r) {
+                    $out[] = 'Laporan Berkelanjutan ' . ($r['tahun'] ?? '');
+                }
             }
         }
         return $out;

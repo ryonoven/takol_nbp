@@ -3,6 +3,7 @@ namespace App\Controllers;
 
 use CodeIgniter\Controller;
 use App\Models\M_infobpr;
+use App\Models\M_infobprkantor;
 
 class infobpr extends Controller
 {
@@ -36,6 +37,8 @@ class infobpr extends Controller
         $data = [
             'judul' => 'Informasi BPR',
             'infobpr' => $this->model->getBprByKode($kodebpr),
+            'kantor' => (new M_infobprkantor())->byBpr($kodebpr),
+            'profil' => M_infobpr::completeness($this->model->getBprByKode($kodebpr), $kodebpr),
             'useDropify' => true,
         ];
 
@@ -116,6 +119,14 @@ class infobpr extends Controller
             $validationRules['logo'] = $logoRules;
         }
 
+        // Jaringan Kantor (Kantor Cabang & Kantor Kas) — milik BPR user login
+        $userKodebpr = (string) ((new \App\Models\M_user())->find($this->auth->id())['kodebpr'] ?? '');
+        [$kantorRows, $kantorFlags, $kantorErr] = $this->parseKantor();
+        if ($kantorErr) {
+            session()->setFlashdata('err', implode("\n", $kantorErr));
+            return redirect()->to(base_url('infobpr'))->withInput();
+        }
+
         if ($this->validate($validationRules)) {
             $data = [
                 'kodebpr' => $this->request->getPost('kodebpr'),
@@ -128,7 +139,7 @@ class infobpr extends Controller
                 'kategori' => $this->request->getPost('kategori'),
                 'email' => $this->request->getPost('email'),
                 'webbpr' => $this->request->getPost('webbpr'),
-            ];
+            ] + $kantorFlags;
 
             if ($file && $file->isValid() && !$file->hasMoved()) {
                 $namaBaru = $file->getRandomName();
@@ -151,6 +162,11 @@ class infobpr extends Controller
                 $message = 'Data Informasi BPR berhasil diubah.';
             }
 
+            if ($success && $userKodebpr !== '') {
+                $success = (new M_infobprkantor())->replaceFor($userKodebpr, $kantorRows);
+                cache()->delete('home_' . preg_replace('/[^A-Za-z0-9_]/', '', $userKodebpr));
+            }
+
             if ($success) {
                 session()->setFlashdata('message', $message);
                 return redirect()->to(base_url('infobpr'));
@@ -164,5 +180,47 @@ class infobpr extends Controller
         }
     }
 
-
+    private function parseKantor(): array
+    {
+        $in = $this->request->getPost('kantor');
+        $in = is_array($in) ? $in : [];
+        $rows = [];
+        $flags = [];
+        $err = [];
+        foreach (M_infobprkantor::JENIS as $j => [$label, $flag]) {
+            $tanpa = (string) $this->request->getPost($flag) === '1';
+            $flags[$flag] = $tanpa ? 1 : 0;
+            $rows[$j] = [];
+            if ($tanpa) {
+                continue;
+            }
+            $list = is_array($in[$j] ?? null) ? array_values($in[$j]) : [];
+            foreach ($list as $i => $r) {
+                $r = is_array($r) ? $r : [];
+                $v = [];
+                foreach (M_infobprkantor::MAX as $f => $max) {
+                    $v[$f] = trim(preg_replace('/\s+/u', ' ', (string) ($r[$f] ?? '')));
+                    if (mb_strlen($v[$f]) > $max) {
+                        $err[] = "$label baris " . ($i + 1) . ': ' . ['nama' => 'Nama', 'alamat' => 'Alamat', 'telepon' => 'Nomor telepon'][$f] . " maksimal $max karakter.";
+                    }
+                }
+                if (implode('', $v) === '') {
+                    continue;
+                }
+                if ($v['alamat'] === '') {
+                    $err[] = "$label baris " . ($i + 1) . ': alamat wajib diisi.';
+                }
+                if ($v['telepon'] === '') {
+                    $err[] = "$label baris " . ($i + 1) . ': nomor telepon wajib diisi.';
+                } elseif (!preg_match('/^[0-9+()\-\s.\/]{5,50}$/', $v['telepon'])) {
+                    $err[] = "$label baris " . ($i + 1) . ': nomor telepon tidak valid.';
+                }
+                $rows[$j][] = $v;
+            }
+            if (count($rows[$j]) > M_infobprkantor::MAX_ROWS) {
+                $err[] = "$label maksimal " . M_infobprkantor::MAX_ROWS . ' kantor.';
+            }
+        }
+        return [$rows, $flags, $err];
+    }
 }

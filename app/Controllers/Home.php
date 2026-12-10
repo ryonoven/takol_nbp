@@ -2,17 +2,13 @@
 
 namespace App\Controllers;
 
+use App\Models\M_infobpr;
 use App\Models\M_komentar;
 use App\Models\M_showtahunan;
 
 class Home extends BaseController
 {
     private const CACHE_TTL = 300;
-
-    private const PROFIL_FIELDS = [
-        'namabpr' => 'Nama BPR', 'sandibpr' => 'Sandi BPR', 'kodejenis' => 'Kode jenis',
-        'alamat' => 'Alamat', 'nomor' => 'Telepon', 'email' => 'Email', 'logo' => 'Logo',
-    ];
 
     protected $auth;
 
@@ -33,9 +29,16 @@ class Home extends BaseController
         $user = db_connect()->table('users')->select('fullname, username, kodebpr')->where('id', $userId)->get()->getRowArray() ?? [];
         $kodebpr = (string) ($user['kodebpr'] ?? '');
 
+        $ck = 'home_' . preg_replace('/[^A-Za-z0-9_]/', '', $kodebpr);
         $summary = $kodebpr !== ''
-            ? cache()->remember('home_' . preg_replace('/[^A-Za-z0-9_]/', '', $kodebpr), self::CACHE_TTL, fn() => $this->summary($kodebpr))
+            ? cache()->remember($ck, self::CACHE_TTL, fn() => $this->summary($kodebpr))
             : $this->summary('');
+        if (!isset($summary['progressAll'])) {   // cache versi lama (sebelum progres semesteran/SAF)
+            $summary = $this->summary($kodebpr);
+            if ($kodebpr !== '') {
+                cache()->save($ck, $summary, self::CACHE_TTL);
+            }
+        }
 
         $tahunan = $summary['periodes']['tahunan']['latest'] ?? null;
         $unread = ($kodebpr !== '' && $tahunan)
@@ -61,13 +64,8 @@ class Home extends BaseController
         $db = db_connect();
         $bpr = $kodebpr !== '' ? ($db->table('infobpr')->where('kodebpr', $kodebpr)->get()->getRowArray() ?? []) : [];
 
-        $missing = [];
-        foreach (self::PROFIL_FIELDS as $f => $label) {
-            if (trim((string) ($bpr[$f] ?? '')) === '') {
-                $missing[] = $label;
-            }
-        }
-        $profilPct = (int) round((count(self::PROFIL_FIELDS) - count($missing)) / count(self::PROFIL_FIELDS) * 100);
+        // Kelengkapan profil: sama persis dengan indikator di halaman Informasi BPR
+        $profil = M_infobpr::completeness($bpr, $kodebpr);
 
         // Periode per jenis laporan: jumlah + periode terbaru
         $periodes = [];
@@ -83,6 +81,7 @@ class Home extends BaseController
 
         // Progres approval laporan tahunan terbaru (Direktur Utama)
         $progress = ['done' => 0, 'total' => 0, 'tahun' => null, 'pending' => []];
+        $all = [];
         if ($latest = $periodes['tahunan']['latest']) {
             $sections = array_filter((new M_showtahunan())->getSections($kodebpr, (int) $latest['id']), static fn($s) => $s['table']);
             $progress = [
@@ -92,13 +91,69 @@ class Home extends BaseController
                 'pending' => array_values(array_column(array_filter($sections, static fn($s) => !$s['approved']), 'name')),
             ];
         }
+        $all['tahunan'] = $progress + ['label' => $latest ? 'Tahun ' . $latest['tahun'] : null,
+            'lead' => 'menunggu persetujuan Direktur Utama:', 'doneText' => 'Semua bagian sudah disetujui. Siap di-export.'];
+
+        // Laporan Semesteran terbaru: aturan sama dengan halaman Pelaporan Semesteran (persetujuan + kelengkapan SA Tata Kelola)
+        $all['semesteran'] = ['done' => 0, 'total' => 0, 'label' => null, 'pending' => []];
+        if (($l = $periodes['semesteran']['latest']) && ($p = $db->table('periode_semesteran')->where('id', (int) $l['id'])->get()->getRowArray())) {
+            try {
+                $st = \App\Controllers\Showsemesteran::status($kodebpr, (int) $p['id'], $p);
+                $done = $total = 0;
+                $pending = [];
+                foreach ($st['reports'] as $r) {
+                    $done += $r['done'];
+                    $total += $r['total'];
+                    if (!$r['approved']) {
+                        $pending[] = $r['name'] . ' (' . $r['done'] . '/' . $r['total'] . ')';
+                    }
+                }
+                foreach ($st['checks'] as [$label, $ok]) {
+                    $done += $ok ? 1 : 0;
+                    $total++;
+                    if (!$ok) {
+                        $pending[] = $label;
+                    }
+                }
+                $all['semesteran'] = ['done' => $done, 'total' => $total, 'pending' => $pending, 'label' => 'Semester ' . (int) $p['semester'] . ' ' . $p['tahun'],
+                    'lead' => 'belum disetujui / belum lengkap:', 'doneText' => 'Semua laporan sudah disetujui dan lengkap. Siap di-export.'];
+            } catch (\Throwable $e) {
+                log_message('error', 'Home semesteran: ' . $e->getMessage());
+            }
+        }
+
+        // Laporan SAF terbaru: aturan sama dengan halaman Pelaporan SAF
+        $all['saf'] = ['done' => 0, 'total' => 0, 'label' => null, 'pending' => []];
+        if (($l = $periodes['saf']['latest']) && ($p = $db->table('periode_saf')->where('id', (int) $l['id'])->get()->getRowArray())) {
+            try {
+                $st = \App\Controllers\Showsaf::statusFor($kodebpr, $p);
+                $short = ['Penerapansafst' => 'Penerapan SAF', 'Laporanpdfsaf' => 'Laporan Deskripsi Fraud'];
+                $pending = [];
+                foreach ($st['sections'] as $s) {
+                    if (!$s['done']) {
+                        $wait = array_column(array_filter($s['levels'], static fn($lv) => !$lv['ok']), 'label');
+                        $pending[] = ($short[$s['key']] ?? $s['name']) . ($s['hasData'] ? ($wait ? ' — menunggu ' . implode(', ', $wait) : '') : ' — belum diisi');
+                    }
+                }
+                $jenis = \App\Controllers\Periodesaf::JENIS_LAPORAN[$p['jenispelaporan']][0] ?? $p['jenispelaporan'];
+                $all['saf'] = ['done' => count($st['sections']) - count($pending), 'total' => count($st['sections']), 'pending' => $pending,
+                    'label' => ($p['jenispelaporan'] === 'SAFTS' ? '' : $jenis . ' · ') . 'Semester ' . (int) $p['semester'] . ' ' . $p['tahun'],
+                    'lead' => 'belum disetujui / belum diisi:', 'doneText' => 'Semua bagian sudah disetujui. Siap di-export.'];
+            } catch (\Throwable $e) {
+                log_message('error', 'Home SAF: ' . $e->getMessage());
+            }
+        }
 
         return [
             'bpr' => ['namabpr' => $bpr['namabpr'] ?? null, 'sandibpr' => $bpr['sandibpr'] ?? null],
-            'profilPct' => $profilPct,
-            'profilMissing' => $missing,
+            'profilPct' => $profil['pct'],
+            'profilMissing' => $profil['missing'],
+            // Jaringan Kantor (Informasi BPR): Kantor Cabang / Kantor Kas belum diisi & tidak ditandai "tidak memiliki"
+            'kantorMissing' => $profil['kantor'],
+            'profilTodo' => count($profil['missing']) + count($profil['kantor']),
             'periodes' => $periodes,
             'progress' => $progress,
+            'progressAll' => $all,
         ];
     }
 }

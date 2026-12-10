@@ -31,10 +31,8 @@ class Perkembanganpasar extends Controller
     private const VIEW = 'Laporantahunan/perkembanganpasar';
     private const VIEW_PDF = 'Laporantahunan/pdf_perkembanganpasar';
     private const PERIODE_REDIRECT = '/periodetahunan';
-    /** true = PDF hanya bisa dibuka setelah disetujui Direktur Utama. */
     private const PDF_REQUIRE_APPROVAL = false;
-    /** Kode form LTBPRK untuk nama file PDF. */
-    private const PDF_FORM = 'A0504'; // TODO: konfirmasi kode form
+    private const PDF_FORM = 'A0504';
 
     public function __construct()
     {
@@ -60,7 +58,7 @@ class Perkembanganpasar extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -113,7 +111,7 @@ class Perkembanganpasar extends Controller
         return $this->userInGroupPE || $this->userInGroupAdmin;
     }
 
-    /** Approval hanya Direktur Utama (grup direksi) / admin. */
+    /** Approval hanya Direktur Utama / admin. */
     private function canApprove(): bool
     {
         return $this->userInGroupAdmin || $this->userInGroupDireksi;
@@ -121,7 +119,6 @@ class Perkembanganpasar extends Controller
 
     private function isPost(): bool
     {
-        // Hostinger menghapus X-Requested-With: jangan pakai isAJAX()
         return strtolower((string) $this->request->getMethod()) === 'post';
     }
 

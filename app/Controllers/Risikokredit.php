@@ -116,8 +116,7 @@ class Risikokredit extends ProfilRisikoController
         return $this->penilaianConfig();
     }
 
-    // ───────────────────────── kalkulator rasio ─────────────────────────
-
+    // kalkulator rasio
     private function kalRow(?int $periodeId = null): ?array
     {
         return $this->db->table('kalkulator_kredit')
@@ -125,7 +124,7 @@ class Risikokredit extends ProfilRisikoController
             ->orderBy('id', 'DESC')->get(1)->getRowArray() ?: null;
     }
 
-    /** Hitung kolom turunan + rasio dari input (rumus sama dengan kalkulator sebelumnya). */
+    /** Hitung kolom turunan + rasio dari input. */
     public static function kalCompute(string $type, array $in, array $base = []): array
     {
         $pct = static fn(float $a, float $b) => $b > 0 ? round($a / $b * 100, 2) : 0.0;
@@ -157,7 +156,7 @@ class Risikokredit extends ProfilRisikoController
         ];
     }
 
-    /** Simpan kalkulator (type=komposisi|kualitas) dan masukkan rasio ke kertas kerja. */
+    /** Simpan kalkulator dan masukkan rasio ke kertas kerja. */
     public function kalkulator()
     {
         if ($r = $this->guardPost()) {

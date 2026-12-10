@@ -150,7 +150,7 @@ class Periodetahunan extends BaseController
 
         $tahun = (int) $this->request->getPost('tahun');
         if ($this->periodeModel->where(['kodebpr' => $kodebpr, 'tahun' => $tahun])->first()) {
-            return redirect()->back()->withInput()->with('error', 'Periode tahun ' . $tahun . ' sudah ada.');
+            return redirect()->back()->withInput()->with('error', 'Laporan Tahunan periode ' . $tahun . ' sudah ada.');
         }
 
         $id = $this->periodeModel->insert($this->formData() + [
@@ -163,7 +163,7 @@ class Periodetahunan extends BaseController
         }
 
         $this->setActivePeriode((int) $id);
-        return redirect()->to('/Showtahunan')->with('message', 'Periode tahun ' . $tahun . ' berhasil dibuat.');
+        return redirect()->to('/Showtahunan')->with('message', 'Laporan Tahunan periode ' . $tahun . ' berhasil dibuat.');
     }
 
     protected function edit()
@@ -181,7 +181,7 @@ class Periodetahunan extends BaseController
         if ((int) session('active_periode') === (int) $periode['id']) {
             $this->setActivePeriode((int) $periode['id']);
         }
-        return redirect()->back()->with('message', 'Periode tahun ' . $periode['tahun'] . ' berhasil diperbarui.');
+        return redirect()->back()->with('message', 'Laporan Tahunan periode ' . $periode['tahun'] . ' berhasil diperbarui.');
     }
 
     public function select()
@@ -192,7 +192,7 @@ class Periodetahunan extends BaseController
         }
 
         $this->setActivePeriode((int) $periode['id']);
-        return redirect()->to('/Showtahunan')->with('message', 'Periode tahun ' . $periode['tahun'] . ' berhasil dipilih.');
+        return redirect()->to('/Showtahunan')->with('message', 'Laporan Tahunan periode ' . $periode['tahun'] . ' berhasil dipilih.');
     }
 
     public function switch($id)

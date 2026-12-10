@@ -89,6 +89,12 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
         .html-body ul, .html-body ol { margin: 0 0 5pt 14pt; padding: 0; }
         .pengantar { font-size: 10.5pt; line-height: 1.5; }
         .pengantar p { margin: 0 0 7pt; text-align: justify; }
+        <?php if (!empty($standalone)): ?>
+            @page { margin: 3.3cm 1.8cm 2cm; }
+            .hdr-fixed { position: fixed; top: -2.6cm; left: 0; right: 0; }
+            .hdr-fixed .header-bpr { margin: 0 0 4pt; }
+            .hdr-fixed hr { margin: 0 !important; }
+        <?php endif; ?>
         <?php if ($landscape): ?>
             body { font-size: 8pt; }
             table.t th { font-size: 7pt; }
@@ -98,6 +104,7 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
 </head>
 
 <body>
+    <?php if (!empty($standalone)): ?><div class="hdr-fixed"><?php endif; ?>
     <table class="header-bpr">
         <tr>
             <td style="width:22%; vertical-align:middle;">
@@ -116,6 +123,7 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
         </tr>
     </table>
     <hr style="border:none; border-top:1.5pt solid #000; margin:0 0 10pt;">
+    <?php if (!empty($standalone)): ?></div><?php endif; ?>
 
     <?php if ($kind === 'pengantar'): ?>
         <p class="jdl" style="font-size:14pt; margin:6pt 0 16pt; letter-spacing:1pt;">KATA PENGANTAR</p>
@@ -123,7 +131,7 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
         <p class="jdl" style="font-size:12pt;"><?= esc(mb_strtoupper($sec['name'])) ?></p>
         <p class="jdl"><?= esc(mb_strtoupper($namabpr)) ?></p>
         <p class="jdl">TAHUN <?= esc((string) $tahun) ?></p>
-        <p class="kode">Form <?= esc($sec['code']) ?></p>
+        <?php if (empty($standalone)): ?><p class="kode">Form <?= esc($sec['code']) ?></p><?php else: ?><div style="height:10pt;"></div><?php endif; ?>
     <?php endif; ?>
 
     <?php switch ($kind):
@@ -327,6 +335,242 @@ $penjelasan = static function ($s, string $title = 'Penjelasan Lebih Lanjut / In
             </table>
             <?= $penjelasan($r['penjelasan'] ?? '') ?>
             <?php break;
+
+        case 'berkelanjutan':
+            $dec = static function (string $v, string $suffix = ''): string {
+                if ($v === '') {
+                    return '-';
+                }
+                $n = str_contains($v, '.') ? strlen(substr(strrchr($v, '.'), 1)) : 0;
+                return number_format((float) $v, $n, ',', '.') . $suffix;
+            };
+            $tbl = static function (string $t, bool $sub = false, bool $upper = true) use ($d, $dec, $tahun): string {
+                $tb = $d['tables'][$t];
+                $o = $tb['o'];
+                $cols = $o['satuan'] ? 5 : 4;
+                $h = '<p style="font-weight:bold; margin:8pt 0 3pt;' . ($sub ? ' margin-left:10pt; font-size:9pt;' : '') . ' page-break-after:avoid;">'
+                    . esc($tb['huruf'] . ' ' . ($sub || !$upper ? $tb['title'] : mb_strtoupper($tb['title']))) . '</p>';
+                if ($o['note']) {
+                    $h .= '<p class="small muted" style="text-align:right; font-style:italic; margin:0 0 2pt; page-break-after:avoid;">' . esc($o['note']) . '</p>';
+                }
+                $h .= '<table class="t fx" style="page-break-inside:avoid;"><thead><tr><th style="width:' . ($o['satuan'] ? 40 : 46) . '%;">' . esc($o['label']) . '</th>'
+                    . ($o['satuan'] ? '<th style="width:15%;">Satuan</th>' : '');
+                foreach ([$tahun, $tahun - 1, $tahun - 2] as $y) {
+                    $h .= '<th style="width:' . ($o['satuan'] ? 15 : 18) . '%;">' . $y . '</th>';
+                }
+                $h .= '</tr></thead><tbody>';
+                if (!$tb['rows']) {
+                    $h .= '<tr><td colspan="' . $cols . '" class="c muted">Belum diisi</td></tr>';
+                }
+                foreach ($tb['rows'] as $r) {
+                    $h .= '<tr><td>' . esc($r['k']) . '</td>' . ($o['satuan'] ? '<td class="c">' . esc($r['s'] === '' ? '-' : $r['s']) . '</td>' : '');
+                    foreach ($r['v'] as $v) {
+                        $h .= '<td class="r">' . $dec($v, $o['suffix']) . '</td>';
+                    }
+                    $h .= '</tr>';
+                }
+                if ($o['total'] && $tb['rows']) {
+                    $h .= '<tr class="total"><td class="c">Jumlah</td>';
+                    foreach ($tb['tot'] as $v) {
+                        $h .= '<td class="r">' . $dec($v, $o['suffix']) . '</td>';
+                    }
+                    $h .= '</tr>';
+                }
+                return $h . '</tbody></table>';
+            };
+            $t = $d['t'];
+            $sub = static fn(string $title) => '<p style="font-weight:bold; margin:8pt 0 3pt; page-break-after:avoid;" data-toc="' . esc($title) . '" data-lv="2">' . esc($title) . '</p>'; ?>
+            <p class="sec" data-toc="1. Strategi Berkelanjutan" data-lv="1">1. Strategi Berkelanjutan</p>
+            <div class="box"><?= $para($t['strategi']) ?></div>
+
+            <p class="sec" data-toc="2. Ikhtisar Kinerja Keberlanjutan" data-lv="1">2. Ikhtisar Kinerja Keberlanjutan</p>
+            <?= $tbl('ekonomi') ?>
+            <?= $tbl('sosial') ?>
+            <?= $tbl('lingkungan') ?>
+            <?php if (trim($t['lingkungan_ket']) !== ''): ?><div class="box"><?= $para($t['lingkungan_ket']) ?></div><?php endif; ?>
+
+            <p class="sec" data-toc="3. Profil Perusahaan" data-lv="1">3. Profil Perusahaan</p>
+            <?= $sub('A. VISI, MISI DAN NILAI BUDAYA BERKELANJUTAN ' . mb_strtoupper($namabpr)) ?>
+            <table class="kv">
+                <tr><td class="k">Visi</td><td><?= $para($t['visi']) ?></td></tr>
+                <tr><td class="k">Misi</td><td><?= $para($t['misi']) ?></td></tr>
+                <tr><td class="k">Nilai Budaya Berkelanjutan</td><td><?= $para($t['nilai_budaya']) ?></td></tr>
+            </table>
+            <?= $sub('B. INFORMASI PERUSAHAAN') ?>
+            <table class="kv">
+                <?php foreach (['Nama Perusahaan' => 'namabpr', 'Alamat' => 'alamat', 'Telepon' => 'nomor', 'Email' => 'email', 'Website' => 'webbpr'] as $l => $k): ?>
+                    <tr><td class="k"><?= $l ?></td><td><?= trim((string) ($bpr[$k] ?? '')) === '' ? '-' : esc($bpr[$k]) ?></td></tr>
+                <?php endforeach; ?>
+                <tr><td class="k">Jaringan Kantor</td><td>
+                    <?php foreach (\App\Models\M_infobprkantor::JENIS as $j => [$lbl, $flag]): $nk = count($d['kantor'][$j] ?? []); ?>
+                        <?= $lbl ?>: <?= $nk ? $nk . ' kantor' : (!empty($bpr[$flag]) ? 'Tidak ada' : '-') ?><br>
+                    <?php endforeach; ?>
+                </td></tr>
+            </table>
+            <?php foreach (\App\Models\M_infobprkantor::JENIS as $j => [$lbl]): if (empty($d['kantor'][$j])) { continue; } ?>
+                <table class="t fx" style="page-break-inside:auto;">
+                    <thead><tr><th style="width:6%;">No</th><th style="width:28%;"><?= $lbl ?></th><th style="width:44%;">Alamat</th><th style="width:22%;">Telepon</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($d['kantor'][$j] as $i => $k): ?>
+                            <tr><td class="c"><?= $i + 1 ?></td><td><?= esc((string) ($k['nama'] ?: '-')) ?></td><td><?= esc($k['alamat']) ?></td><td><?= esc($k['telepon']) ?></td></tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php endforeach; ?>
+            <?= $sub('C. SKALA USAHA') ?>
+            <?= $tbl('skala', false, false) ?>
+            <p style="font-weight:bold; margin:8pt 0 3pt; page-break-after:avoid;">2) Jumlah Karyawan</p>
+            <?php if (trim($t['karyawan_ket']) !== ''): ?><p style="text-align:justify; margin:0 0 4pt;"><?= $para($t['karyawan_ket']) ?></p><?php endif; ?>
+            <?= $tbl('kar_gender', true) ?>
+            <?= $tbl('kar_pendidikan', true) ?>
+            <?= $tbl('kar_status', true) ?>
+
+            <?php // C.3 Persentase Kepemilikan Saham
+            $sh = $d['saham'];
+            $shSum = array_sum(array_map(static fn($r) => (float) ($r['v'] === '' ? 0 : $r['v']), $sh)); ?>
+            <p style="font-weight:bold; margin:8pt 0 3pt; page-break-after:avoid;">3) Persentase Kepemilikan Saham</p>
+            <p class="small muted" style="text-align:right; font-style:italic; margin:0 0 2pt;">(dalam ribuan rp)</p>
+            <table class="t fx" style="page-break-inside:avoid;">
+                <thead><tr><th style="width:7%;">No</th><th style="width:51%;">Pemegang Saham</th><th style="width:24%;">Kepemilikan</th><th style="width:18%;">%</th></tr></thead>
+                <tbody>
+                    <?php if (!$sh): ?><tr><td colspan="4" class="c muted">Belum diisi</td></tr><?php endif; ?>
+                    <?php foreach ($sh as $i => $r): ?>
+                        <tr><td class="c"><?= $i + 1 ?></td><td><?= esc($r['n']) ?></td><td class="r"><?= $dec($r['v']) ?></td>
+                            <td class="r"><?= $r['v'] !== '' && $shSum > 0 ? number_format((float) $r['v'] / $shSum * 100, 2, ',', '.') . '%' : '-' ?></td></tr>
+                    <?php endforeach; ?>
+                    <?php if ($sh): ?>
+                        <tr class="total"><td colspan="2" class="c">JUMLAH</td><td class="r"><?= $shSum > 0 ? number_format($shSum, 0, ',', '.') : '-' ?></td><td class="r"><?= $shSum > 0 ? '100,00%' : '-' ?></td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+
+            <?php // D. Produk dan Layanan (pohon bertingkat)
+            $pdTree = static function (array $nodes, int $depth) use (&$pdTree, $para): string {
+                $h = '';
+                foreach ($nodes as $i => $n) {
+                    $h .= '<table style="width:100%; border-collapse:collapse; margin:' . ($depth === 1 ? '5pt' : '2pt') . ' 0 0 ' . ($depth === 1 ? 0 : 16) . 'pt;"><tr>'
+                        . '<td style="width:' . ($depth === 1 ? 16 : 20) . 'pt; vertical-align:top; padding:0;">' . \App\Models\M_laporanberkelanjutan::produkNo($depth, $i) . '</td>'
+                        . '<td style="vertical-align:top; padding:0;">' . ($depth === 1 ? '<b>' . esc($n['t']) . '</b>' : esc($n['t']))
+                        . (trim($n['d']) !== '' ? '<div style="text-align:justify; margin:1pt 0 2pt;">' . $para($n['d']) . '</div>' : '')
+                        . $pdTree($n['c'], $depth + 1) . '</td></tr></table>';
+                }
+                return $h;
+            };
+            $prod = array_values(array_filter($d['produk'], static fn($n) => $n['t'] !== '' || $n['c'])); ?>
+            <?= $sub('D. PRODUK DAN LAYANAN KEGIATAN USAHA') ?>
+            <?= $prod ? '<div style="margin-left:4pt;">' . $pdTree($prod, 1) . '</div>' : '<p class="muted">-</p>' ?>
+
+            <?= $sub('E. KEANGGOTAAN PADA ASOSIASI') ?>
+            <div class="box"><?= $para($t['asosiasi']) ?></div>
+            <?= $sub('F. PERUBAHAN PERUSAHAAN YANG BERSIFAT SIGNIFIKAN') ?>
+            <div class="box"><?= $para($t['perubahan']) ?></div>
+
+            <?php $tgt = array_values(array_filter($d['target'], static fn($n) => $n['t'] !== '' || $n['c'])); ?>
+            <p class="sec" data-toc="4. Penjelasan Direksi" data-lv="1">4. Penjelasan Direksi</p>
+            <?= $sub('A. KEBIJAKAN MERESPON TANTANGAN') ?>
+            <div class="box"><?= $para($t['kebijakan']) ?></div>
+            <?= $sub('B. PENERAPAN KEUANGAN BERKELANJUTAN') ?>
+            <div class="box"><?= $para($t['penerapan']) ?></div>
+            <?= $sub('C. STRATEGI PENCAPAIAN TARGET') ?>
+            <?= $tgt ? '<div style="margin-left:4pt;">' . $pdTree($tgt, 1) . '</div>' : '<p class="muted">-</p>' ?>
+
+            <?php $tk = $d['tk']; $LBK = \App\Models\M_laporanberkelanjutan::class; ?>
+            <p class="sec" data-toc="5. Tata Kelola Keberlanjutan" data-lv="1">5. Tata Kelola Keberlanjutan</p>
+            <?php if ($tk['default']): ?>
+                <p class="muted">-</p>
+            <?php else: ?>
+                <?php if (trim($tk['tk_pengantar']) !== ''): ?><p style="text-align:justify;"><?= $para($tk['tk_pengantar']) ?></p><?php endif; ?>
+                <table style="border-collapse:collapse; margin:4pt 0 8pt 18pt;">
+                    <tr><td style="width:55pt; padding:1.5pt 0; vertical-align:top;">Ketua</td><td style="width:10pt; vertical-align:top;">:</td>
+                        <td colspan="2" style="padding:1.5pt 0;"><?= $tk['tk_ketua'] === '' ? '-' : esc($tk['tk_ketua']) ?></td></tr>
+                    <?php if (!$tk['tk_anggota']): ?>
+                        <tr><td style="padding:1.5pt 0;">Anggota</td><td>:</td><td colspan="2">-</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($tk['tk_anggota'] as $i => $a): ?>
+                        <tr><td style="padding:1.5pt 0; vertical-align:top;"><?= $i === 0 ? 'Anggota' : '' ?></td><td style="vertical-align:top;"><?= $i === 0 ? ':' : '' ?></td>
+                            <td style="width:16pt; padding:1.5pt 0; vertical-align:top;"><?= $LBK::listNo('num', $i) ?></td><td style="padding:1.5pt 0;"><?= esc($a) ?></td></tr>
+                    <?php endforeach; ?>
+                </table>
+                <?php if ($tk['tk_tugas']): ?>
+                    <p style="margin:6pt 0 3pt;">Tugas yang bertanggung jawab pada Aksi Keuangan Berkelanjutan, yaitu:</p>
+                    <table style="border-collapse:collapse; width:100%;">
+                        <?php foreach ($tk['tk_tugas'] as $i => $x): ?>
+                            <tr><td style="width:16pt; padding:1.5pt 0; vertical-align:top;"><?= $LBK::listNo('alpha', $i) ?></td><td style="padding:1.5pt 0; text-align:justify;"><?= esc($x) ?></td></tr>
+                        <?php endforeach; ?>
+                    </table>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <?php // 6. Kinerja Keberlanjutan
+            $kb = array_values(array_filter($d['kb'], static fn($g) => $g['r']));
+            $ks = array_values(array_filter($d['ks'], static fn($n) => $n['t'] !== '' || $n['c'])); ?>
+            <p class="sec" data-toc="6. Kinerja Keberlanjutan" data-lv="1">6. Kinerja Keberlanjutan</p>
+            <?= $sub('A. KEGIATAN MEMBANGUN BUDAYA KEBERLANJUTAN') ?>
+            <?php if (trim($t['kb_ket']) !== ''): ?><p style="text-align:justify;"><?= $para($t['kb_ket']) ?></p><?php endif; ?>
+            <?php if ($kb): ?>
+                <table class="t fx">
+                    <thead><tr><th style="width:6%;">No</th><th style="width:31%;">Capaian<br>Tahun <?= $tahun ?></th><th style="width:32%;">Strategi</th><th style="width:31%;">Target<br>Tahun <?= $tahun + 1 ?></th></tr></thead>
+                    <tbody>
+                        <?php foreach ($kb as $g): ?>
+                            <tr class="sub"><td colspan="4" style="font-weight:normal;"><?= esc($g['b']) ?></td></tr>
+                            <?php foreach ($g['r'] as $i => $r): ?>
+                                <tr style="page-break-inside:avoid;"><td class="c"><?= $i + 1 ?></td><td style="text-align:justify;"><?= $para($r['c']) ?></td><td style="text-align:justify;"><?= $para($r['s']) ?></td><td style="text-align:justify;"><?= $para($r['t']) ?></td></tr>
+                            <?php endforeach; ?>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php elseif (trim($t['kb_ket']) === ''): ?>
+                <p class="muted">-</p>
+            <?php endif; ?>
+            <?= $sub('B. KINERJA EKONOMI') ?>
+            <?= $tbl('ke_keuangan', false, false) ?>
+            <?= $tbl('ke_rasio', false, false) ?>
+            <?= $sub('C. KINERJA SOSIAL') ?>
+            <?= $ks ? '<div style="margin-left:4pt;">' . $pdTree($ks, 1) . '</div>' : '<p class="muted">-</p>' ?>
+
+            <?php // Lembar Persetujuan & Penandatanganan (halaman baru)
+            $ttd = $d['ttd'];
+            $bln = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            $tgl = $ttd['ttd_tanggal'] !== '' && ($ts = strtotime($ttd['ttd_tanggal'])) ? date('j', $ts) . ' ' . $bln[(int) date('n', $ts)] . ' ' . date('Y', $ts) : '';
+            $sign = static function (array $people) : string {
+                // people: [[nama, jabatan], ...] -> baris 2 kolom kotak tanda tangan
+                if (!$people) {
+                    return '';
+                }
+                $h = '<table style="width:100%; border-collapse:collapse; margin-bottom:6pt;">';
+                foreach (array_chunk($people, 2) as $pair) {
+                    $h .= '<tr>';
+                    foreach ([0, 1] as $k) {
+                        $p = $pair[$k] ?? null;
+                        $h .= '<td style="width:50%; text-align:center; vertical-align:bottom; padding:4pt 6pt 10pt;">'
+                            . ($p ? '<div style="height:52pt;"></div><div style="font-weight:bold; text-decoration:underline;">' . esc($p[0] !== '' ? $p[0] : '....................................') . '</div><div>' . esc($p[1]) . '</div>' : '') . '</td>';
+                    }
+                    $h .= '</tr>';
+                }
+                return $h . '</table>';
+            };
+            $dir = array_merge($ttd['ttd_dirut'] !== '' ? [[$ttd['ttd_dirut'], 'Direktur Utama']] : [], array_map(static fn($n) => [$n, 'Direktur'], $ttd['ttd_direktur']));
+            $kom = array_merge($ttd['ttd_komut'] !== '' ? [[$ttd['ttd_komut'], 'Komisaris Utama']] : [], array_map(static fn($n) => [$n, 'Komisaris'], $ttd['ttd_komisaris'])); ?>
+            <div style="page-break-before:always;"></div>
+            <p class="jdl" style="font-size:12pt; margin:4pt 0 2pt;" data-toc="Lembar Persetujuan &amp; Penandatanganan" data-lv="1">LEMBAR PERSETUJUAN &amp; PENANDATANGANAN</p>
+            <p class="jdl" style="font-size:12pt; margin:0 0 4pt;">LAPORAN KEBERLANJUTAN</p>
+            <p class="jdl"><?= esc(mb_strtoupper($namabpr)) ?></p>
+            <p class="jdl" style="margin-bottom:14pt;">TAHUN <?= esc((string) $tahun) ?></p>
+            <p style="text-align:justify;">Laporan Keberlanjutan <?= esc($namabpr) ?> Tahun <?= esc((string) $tahun) ?> ini telah disetujui dan ditandatangani oleh Direksi dan Dewan Komisaris.</p>
+            <p style="text-align:center; margin:14pt 0 4pt;"><?= esc(trim(($ttd['ttd_tempat'] !== '' ? $ttd['ttd_tempat'] : '..................') . ', ' . ($tgl !== '' ? $tgl : '..............................'))) ?></p>
+            <?php if (!$dir && !$kom): ?>
+                <p class="muted">Penandatangan belum diisi.</p>
+            <?php endif; ?>
+            <?php if ($dir): ?>
+                <p style="font-weight:bold; text-align:center; margin:10pt 0 0;">DIREKSI</p>
+                <?= $sign($dir) ?>
+            <?php endif; ?>
+            <?php if ($kom): ?>
+                <p style="font-weight:bold; text-align:center; margin:<?= $dir ? '34pt' : '10pt' ?> 0 0;">DEWAN KOMISARIS</p>
+                <?= $sign($kom) ?>
+            <?php endif; ?>
+            <?php break;
+
 
         case 'ekuitas':
             $r = $d['row']; ?>

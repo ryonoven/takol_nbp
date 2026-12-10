@@ -1,6 +1,6 @@
 <?php
 /**
- * Periode Laporan Transparansi Tahunan.
+ * Periode Laporan Tahunan.
  * Variabel: $periodes, $current_periode, $tahunMin, $tahunMax, $nomorsuratMax
  */
 $errors = session('errors') ?? [];
@@ -61,8 +61,8 @@ $fields = static function (string $p, array $v) use ($rupiah, $nomorsuratMax): v
 <div class="container-fluid px-3 px-md-4 py-4">
 
     <div class="mb-4">
-        <h1 class="pt-title"><i class="fas fa-file-invoice me-2"></i>&nbsp;Periode Laporan Transparansi Tahunan</h1>
-        <p class="pt-sub">Kelola periode laporan transparansi tahunan</p>
+        <h1 class="pt-title"><i class="fas fa-file-invoice me-2"></i>&nbsp;Periode Laporan Tahunan</h1>
+        <p class="pt-sub">Kelola periode laporan tahunan</p>
     </div>
 
     <?php if ($msg = session()->getFlashdata('message')): ?>
@@ -142,7 +142,7 @@ $fields = static function (string $p, array $v) use ($rupiah, $nomorsuratMax): v
                                         <button type="submit" class="pt-item<?= $isActive ? ' active' : '' ?>">
                                             <div class="pt-item-icon"><i class="fas fa-calendar-check"></i></div>
                                             <div class="pt-item-body">
-                                                <h6 class="pt-item-title">Laporan Transparansi Tahun <?= esc($p['tahun']) ?></h6>
+                                                <h6 class="pt-item-title">Laporan Tahunan Periode <?= esc($p['tahun']) ?></h6>
                                                 <div class="mb-1">
                                                     <?php if ($isK): ?>
                                                         <span class="pt-badge pt-badge-k"><i class="fas fa-edit"></i> Koreksi</span>

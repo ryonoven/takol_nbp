@@ -57,14 +57,12 @@ class M_penjelasanumum extends Model
         return $this->where('kodebpr', $kodebpr)->where('periode_id', $periodeId)->findAll();
     }
 
-    /** Baris periode aktif (terbaru bila ada duplikat lama). */
     public function getByPeriode(int $periodeId, string $kodebpr): ?array
     {
         return $this->where('periode_id', $periodeId)->where('kodebpr', $kodebpr)
             ->orderBy('id', 'DESC')->first();
     }
 
-    /** Data Penjelasan Umum tahun sebelumnya (periode apa pun di tahun tsb, yang terbaru). */
     public function getPrevYear(string $kodebpr, int $tahun): ?array
     {
         return $this->db->table($this->table . ' p')

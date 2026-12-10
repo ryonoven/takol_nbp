@@ -53,6 +53,73 @@ CREATE TABLE IF NOT EXISTS `katapengantar` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ---------------------------------------------------------------------
+-- Laporan Berkelanjutan (bukan RAKB / Realisasi RAKB) — ditambahkan 10-12-2026
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `laporanberkelanjutan` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned DEFAULT NULL,
+  `kodebpr` varchar(20) NOT NULL,
+  `periode_id` int(10) unsigned NOT NULL,
+  `strategi` text DEFAULT NULL,
+  `ekonomi` text DEFAULT NULL,
+  `sosial` text DEFAULT NULL,
+  `lingkungan` text DEFAULT NULL,
+  `lingkungan_ket` text DEFAULT NULL,
+  `visi` text DEFAULT NULL,
+  `misi` text DEFAULT NULL,
+  `nilai_budaya` text DEFAULT NULL,
+  `kantor_cabang` smallint(5) unsigned DEFAULT NULL,
+  `kantor_kas` smallint(5) unsigned DEFAULT NULL,
+  `skala` text DEFAULT NULL,
+  `karyawan_ket` text DEFAULT NULL,
+  `kar_gender` text DEFAULT NULL,
+  `kar_pendidikan` text DEFAULT NULL,
+  `kar_status` text DEFAULT NULL,
+  `saham` text DEFAULT NULL,
+  `produk` mediumtext DEFAULT NULL,
+  `asosiasi` text DEFAULT NULL,
+  `perubahan` text DEFAULT NULL,
+  `kebijakan` text DEFAULT NULL,
+  `penerapan` text DEFAULT NULL,
+  `target` mediumtext DEFAULT NULL,
+  `tk_pengantar` text DEFAULT NULL,
+  `tk_ketua` varchar(150) DEFAULT NULL,
+  `tk_anggota` text DEFAULT NULL,
+  `tk_tugas` text DEFAULT NULL,
+  `kb_ket` text DEFAULT NULL,
+  `kb_tabel` mediumtext DEFAULT NULL,
+  `ke_keuangan` text DEFAULT NULL,
+  `ke_rasio` text DEFAULT NULL,
+  `ks_kinerja` mediumtext DEFAULT NULL,
+  `ttd_tempat` varchar(100) DEFAULT NULL,
+  `ttd_tanggal` date DEFAULT NULL,
+  `ttd_dirut` varchar(150) DEFAULT NULL,
+  `ttd_direktur` text DEFAULT NULL,
+  `ttd_komut` varchar(150) DEFAULT NULL,
+  `ttd_komisaris` text DEFAULT NULL,
+  `lampiran_pdf` varchar(100) DEFAULT NULL,
+  `is_approved` tinyint(1) NOT NULL DEFAULT 0,
+  `approved_by` int(10) unsigned DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_laporanberkelanjutan_bpr_periode` (`kodebpr`,`periode_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+-- Bila tabel ini SUDAH dibuat dari versi sebelumnya (14 kolom), jalankan sekali:
+-- ALTER TABLE `laporanberkelanjutan` ADD COLUMN `visi` text DEFAULT NULL AFTER `lingkungan_ket`, ADD COLUMN `misi` text DEFAULT NULL AFTER `visi`, ADD COLUMN `nilai_budaya` text DEFAULT NULL AFTER `misi`, ADD COLUMN `kantor_cabang` smallint(5) unsigned DEFAULT NULL AFTER `nilai_budaya`, ADD COLUMN `kantor_kas` smallint(5) unsigned DEFAULT NULL AFTER `kantor_cabang`, ADD COLUMN `skala` text DEFAULT NULL AFTER `kantor_kas`, ADD COLUMN `karyawan_ket` text DEFAULT NULL AFTER `skala`, ADD COLUMN `kar_gender` text DEFAULT NULL AFTER `karyawan_ket`, ADD COLUMN `kar_pendidikan` text DEFAULT NULL AFTER `kar_gender`, ADD COLUMN `kar_status` text DEFAULT NULL AFTER `kar_pendidikan`, ADD COLUMN `saham` text DEFAULT NULL AFTER `kar_status`, ADD COLUMN `produk` mediumtext DEFAULT NULL AFTER `saham`, ADD COLUMN `asosiasi` text DEFAULT NULL AFTER `produk`, ADD COLUMN `perubahan` text DEFAULT NULL AFTER `asosiasi`, ADD COLUMN `kebijakan` text DEFAULT NULL AFTER `perubahan`, ADD COLUMN `penerapan` text DEFAULT NULL AFTER `kebijakan`, ADD COLUMN `target` mediumtext DEFAULT NULL AFTER `penerapan`, ADD COLUMN `tk_pengantar` text DEFAULT NULL AFTER `target`, ADD COLUMN `tk_ketua` varchar(150) DEFAULT NULL AFTER `tk_pengantar`, ADD COLUMN `tk_anggota` text DEFAULT NULL AFTER `tk_ketua`, ADD COLUMN `tk_tugas` text DEFAULT NULL AFTER `tk_anggota`, ADD COLUMN `kb_ket` text DEFAULT NULL AFTER `tk_tugas`, ADD COLUMN `kb_tabel` mediumtext DEFAULT NULL AFTER `kb_ket`, ADD COLUMN `ke_keuangan` text DEFAULT NULL AFTER `kb_tabel`, ADD COLUMN `ke_rasio` text DEFAULT NULL AFTER `ke_keuangan`, ADD COLUMN `ks_kinerja` mediumtext DEFAULT NULL AFTER `ke_rasio`, ADD COLUMN `ttd_tempat` varchar(100) DEFAULT NULL AFTER `ks_kinerja`, ADD COLUMN `ttd_tanggal` date DEFAULT NULL AFTER `ttd_tempat`, ADD COLUMN `ttd_dirut` varchar(150) DEFAULT NULL AFTER `ttd_tanggal`, ADD COLUMN `ttd_direktur` text DEFAULT NULL AFTER `ttd_dirut`, ADD COLUMN `ttd_komut` varchar(150) DEFAULT NULL AFTER `ttd_direktur`, ADD COLUMN `ttd_komisaris` text DEFAULT NULL AFTER `ttd_komut`, ADD COLUMN `lampiran_pdf` varchar(100) DEFAULT NULL AFTER `ttd_komisaris`;
+-- Bila tabel laporanberkelanjutan SUDAH dibuat dengan 24 kolom (versi Profil Perusahaan A-C), jalankan sekali:
+-- ALTER TABLE `laporanberkelanjutan` ADD COLUMN `saham` text DEFAULT NULL AFTER `kar_status`, ADD COLUMN `produk` mediumtext DEFAULT NULL AFTER `saham`, ADD COLUMN `asosiasi` text DEFAULT NULL AFTER `produk`, ADD COLUMN `perubahan` text DEFAULT NULL AFTER `asosiasi`, ADD COLUMN `kebijakan` text DEFAULT NULL AFTER `perubahan`, ADD COLUMN `penerapan` text DEFAULT NULL AFTER `kebijakan`, ADD COLUMN `target` mediumtext DEFAULT NULL AFTER `penerapan`, ADD COLUMN `tk_pengantar` text DEFAULT NULL AFTER `target`, ADD COLUMN `tk_ketua` varchar(150) DEFAULT NULL AFTER `tk_pengantar`, ADD COLUMN `tk_anggota` text DEFAULT NULL AFTER `tk_ketua`, ADD COLUMN `tk_tugas` text DEFAULT NULL AFTER `tk_anggota`, ADD COLUMN `kb_ket` text DEFAULT NULL AFTER `tk_tugas`, ADD COLUMN `kb_tabel` mediumtext DEFAULT NULL AFTER `kb_ket`, ADD COLUMN `ke_keuangan` text DEFAULT NULL AFTER `kb_tabel`, ADD COLUMN `ke_rasio` text DEFAULT NULL AFTER `ke_keuangan`, ADD COLUMN `ks_kinerja` mediumtext DEFAULT NULL AFTER `ke_rasio`, ADD COLUMN `ttd_tempat` varchar(100) DEFAULT NULL AFTER `ks_kinerja`, ADD COLUMN `ttd_tanggal` date DEFAULT NULL AFTER `ttd_tempat`, ADD COLUMN `ttd_dirut` varchar(150) DEFAULT NULL AFTER `ttd_tanggal`, ADD COLUMN `ttd_direktur` text DEFAULT NULL AFTER `ttd_dirut`, ADD COLUMN `ttd_komut` varchar(150) DEFAULT NULL AFTER `ttd_direktur`, ADD COLUMN `ttd_komisaris` text DEFAULT NULL AFTER `ttd_komut`, ADD COLUMN `lampiran_pdf` varchar(100) DEFAULT NULL AFTER `ttd_komisaris`;
+-- Bila SUDAH dibuat dengan 28 kolom (versi s.d. Profil Perusahaan F), jalankan sekali:
+-- ALTER TABLE `laporanberkelanjutan` ADD COLUMN `kebijakan` text DEFAULT NULL AFTER `perubahan`, ADD COLUMN `penerapan` text DEFAULT NULL AFTER `kebijakan`, ADD COLUMN `target` mediumtext DEFAULT NULL AFTER `penerapan`, ADD COLUMN `tk_pengantar` text DEFAULT NULL AFTER `target`, ADD COLUMN `tk_ketua` varchar(150) DEFAULT NULL AFTER `tk_pengantar`, ADD COLUMN `tk_anggota` text DEFAULT NULL AFTER `tk_ketua`, ADD COLUMN `tk_tugas` text DEFAULT NULL AFTER `tk_anggota`, ADD COLUMN `kb_ket` text DEFAULT NULL AFTER `tk_tugas`, ADD COLUMN `kb_tabel` mediumtext DEFAULT NULL AFTER `kb_ket`, ADD COLUMN `ke_keuangan` text DEFAULT NULL AFTER `kb_tabel`, ADD COLUMN `ke_rasio` text DEFAULT NULL AFTER `ke_keuangan`, ADD COLUMN `ks_kinerja` mediumtext DEFAULT NULL AFTER `ke_rasio`, ADD COLUMN `ttd_tempat` varchar(100) DEFAULT NULL AFTER `ks_kinerja`, ADD COLUMN `ttd_tanggal` date DEFAULT NULL AFTER `ttd_tempat`, ADD COLUMN `ttd_dirut` varchar(150) DEFAULT NULL AFTER `ttd_tanggal`, ADD COLUMN `ttd_direktur` text DEFAULT NULL AFTER `ttd_dirut`, ADD COLUMN `ttd_komut` varchar(150) DEFAULT NULL AFTER `ttd_direktur`, ADD COLUMN `ttd_komisaris` text DEFAULT NULL AFTER `ttd_komut`, ADD COLUMN `lampiran_pdf` varchar(100) DEFAULT NULL AFTER `ttd_komisaris`;
+-- Bila SUDAH dibuat dengan 31 kolom (versi s.d. Penjelasan Direksi), jalankan sekali:
+-- ALTER TABLE `laporanberkelanjutan` ADD COLUMN `tk_pengantar` text DEFAULT NULL AFTER `target`, ADD COLUMN `tk_ketua` varchar(150) DEFAULT NULL AFTER `tk_pengantar`, ADD COLUMN `tk_anggota` text DEFAULT NULL AFTER `tk_ketua`, ADD COLUMN `tk_tugas` text DEFAULT NULL AFTER `tk_anggota`, ADD COLUMN `kb_ket` text DEFAULT NULL AFTER `tk_tugas`, ADD COLUMN `kb_tabel` mediumtext DEFAULT NULL AFTER `kb_ket`, ADD COLUMN `ke_keuangan` text DEFAULT NULL AFTER `kb_tabel`, ADD COLUMN `ke_rasio` text DEFAULT NULL AFTER `ke_keuangan`, ADD COLUMN `ks_kinerja` mediumtext DEFAULT NULL AFTER `ke_rasio`, ADD COLUMN `ttd_tempat` varchar(100) DEFAULT NULL AFTER `ks_kinerja`, ADD COLUMN `ttd_tanggal` date DEFAULT NULL AFTER `ttd_tempat`, ADD COLUMN `ttd_dirut` varchar(150) DEFAULT NULL AFTER `ttd_tanggal`, ADD COLUMN `ttd_direktur` text DEFAULT NULL AFTER `ttd_dirut`, ADD COLUMN `ttd_komut` varchar(150) DEFAULT NULL AFTER `ttd_direktur`, ADD COLUMN `ttd_komisaris` text DEFAULT NULL AFTER `ttd_komut`, ADD COLUMN `lampiran_pdf` varchar(100) DEFAULT NULL AFTER `ttd_komisaris`;
+-- Bila SUDAH dibuat dengan 35 kolom (versi s.d. Tata Kelola Keberlanjutan), jalankan sekali:
+-- ALTER TABLE `laporanberkelanjutan` ADD COLUMN `kb_ket` text DEFAULT NULL AFTER `tk_tugas`, ADD COLUMN `kb_tabel` mediumtext DEFAULT NULL AFTER `kb_ket`, ADD COLUMN `ke_keuangan` text DEFAULT NULL AFTER `kb_tabel`, ADD COLUMN `ke_rasio` text DEFAULT NULL AFTER `ke_keuangan`, ADD COLUMN `ks_kinerja` mediumtext DEFAULT NULL AFTER `ke_rasio`, ADD COLUMN `ttd_tempat` varchar(100) DEFAULT NULL AFTER `ks_kinerja`, ADD COLUMN `ttd_tanggal` date DEFAULT NULL AFTER `ttd_tempat`, ADD COLUMN `ttd_dirut` varchar(150) DEFAULT NULL AFTER `ttd_tanggal`, ADD COLUMN `ttd_direktur` text DEFAULT NULL AFTER `ttd_dirut`, ADD COLUMN `ttd_komut` varchar(150) DEFAULT NULL AFTER `ttd_direktur`, ADD COLUMN `ttd_komisaris` text DEFAULT NULL AFTER `ttd_komut`, ADD COLUMN `lampiran_pdf` varchar(100) DEFAULT NULL AFTER `ttd_komisaris`;
+-- Bila SUDAH dibuat dengan 46 kolom (versi s.d. Lembar Persetujuan), jalankan sekali:
+-- ALTER TABLE `laporanberkelanjutan` ADD COLUMN `lampiran_pdf` varchar(100) DEFAULT NULL AFTER `ttd_komisaris`;
+
+-- ---------------------------------------------------------------------
 -- A.01.01 Data Direksi dan Dewan Komisaris
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `datapengurus` (
@@ -1310,6 +1377,7 @@ CREATE TABLE IF NOT EXISTS `tahunancover` (
   `kodebpr` varchar(20) NOT NULL,
   `periode_id` int(10) unsigned NOT NULL,
   `cover` varchar(120) NOT NULL,
+  `cover_lb` varchar(120) DEFAULT NULL,
   `created_at` datetime DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -1364,6 +1432,23 @@ CREATE TABLE IF NOT EXISTS `laporantahunan_comment_reads` (
   UNIQUE KEY `uq_ltcr_user_page` (`user_id`,`kodebpr`,`periode_id`,`subkategori`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- ---------------------------------------------------------------------
+-- Jaringan Kantor (Informasi BPR) — ditambahkan 10-12-2026
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `infobpr_kantor` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `kodebpr` varchar(10) NOT NULL,
+  `jenis` enum('cabang','kas') NOT NULL,
+  `nama` varchar(100) DEFAULT NULL,
+  `alamat` varchar(250) NOT NULL,
+  `telepon` varchar(50) NOT NULL,
+  `urutan` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_infobpr_kantor_bpr` (`kodebpr`,`jenis`,`urutan`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- =====================================================================
@@ -1376,6 +1461,8 @@ SELECT t.nama AS tabel, t.harus AS kolom_seharusnya, COUNT(c.COLUMN_NAME) AS kol
 FROM (
     SELECT 'periode_tahunan' AS nama, 14 AS harus UNION ALL
     SELECT 'katapengantar' AS nama, 10 AS harus UNION ALL
+    SELECT 'laporanberkelanjutan' AS nama, 47 AS harus UNION ALL
+    SELECT 'infobpr_kantor' AS nama, 9 AS harus UNION ALL
     SELECT 'datapengurus' AS nama, 23 AS harus UNION ALL
     SELECT 'datapejabat' AS nama, 18 AS harus UNION ALL
     SELECT 'kepemilikan' AS nama, 16 AS harus UNION ALL
@@ -1403,7 +1490,7 @@ FROM (
     SELECT 'suratpernyataandireksi_detail' AS nama, 8 AS harus UNION ALL
     SELECT 'dokumenpendukung' AS nama, 11 AS harus UNION ALL
     SELECT 'dokumenpendukung_anggota' AS nama, 6 AS harus UNION ALL
-    SELECT 'tahunancover' AS nama, 7 AS harus UNION ALL
+    SELECT 'tahunancover' AS nama, 8 AS harus UNION ALL
     SELECT 'tahunan_catatan' AS nama, 8 AS harus UNION ALL
     SELECT 'transparansi_comments' AS nama, 8 AS harus UNION ALL
     SELECT 'laporantahunan_comment_reads' AS nama, 7 AS harus
@@ -1411,3 +1498,14 @@ FROM (
 LEFT JOIN information_schema.COLUMNS c ON c.TABLE_SCHEMA = DATABASE() AND c.TABLE_NAME = t.nama
 GROUP BY t.nama, t.harus
 ORDER BY kurang DESC, t.nama;
+
+-- =====================================================================
+-- TABEL infobpr (sudah ada di hosting): tambah 2 kolom "tidak memiliki" Jaringan Kantor.
+-- Jalankan SEKALI. Bila muncul error "Duplicate column name", kolom sudah ada (abaikan).
+-- =====================================================================
+ALTER TABLE `infobpr` ADD COLUMN `tanpa_cabang` tinyint(1) NOT NULL DEFAULT 0, ADD COLUMN `tanpa_kas` tinyint(1) NOT NULL DEFAULT 0;
+-- =====================================================================
+-- TABEL tahunancover (sudah ada di hosting, 7 kolom): tambah kolom cover Laporan Berkelanjutan.
+-- Jalankan SEKALI. Bila muncul error "Duplicate column name", kolom sudah ada (abaikan).
+-- =====================================================================
+ALTER TABLE `tahunancover` ADD COLUMN `cover_lb` varchar(120) DEFAULT NULL AFTER `cover`;

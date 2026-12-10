@@ -62,32 +62,31 @@ class Showtahunan extends Controller
         return null;
     }
 
-    /**
-     * Bagian syarat export ZIP (TXT APOLO OJK): A0301, A0304, A0305, A0400, A0502, A0503, A0504, A0506, A05072,
-     * C0100, D0000, E0100–E1100 (seluruh formulir Transparansi Tata Kelola) dan F0000.
-     */
     private const ZIP_SECTIONS = [
         'Riwayatbpr', 'Penjelasannpl', 'Usahasignifikan', 'Kebijaksanaanmanathn', 'Bidusahathn', 'Titahunan', 'Perkembanganpasar',
         'Kerjasamabpr', 'Kegiatanpengembangan', 'Laporanakuntan', 'Suratpernyataandireksi', 'Showtransparansi', 'Dokumenpendukung',
     ];
 
-    /**
-     * Status export: [sections, zipPending, pdfPending] — nama bagian yang belum terisi & disetujui.
-     *  - ZIP (TXT APOLO): seluruh bagian ZIP_SECTIONS.
-     *  - PDF Laporan Tahunan: seluruh bagian LAINNYA (Kata Pengantar, A0101, A0102, A0200, A0302, A0303, A0501, A0505, A05071, B0100–B0500).
-     */
+    /** Laporan Berkelanjutan siap digabung ke Dokumen Pendukung (PDF terlampir / semua isian formulir lengkap). */
+    private function lbReady(string $kodebpr, int $periodeId): bool
+    {
+        $m = \App\Models\M_laporanberkelanjutan::class;
+        return $m::isReady((new $m())->findFor($periodeId, $kodebpr));
+    }
+
     private function exportStatus(string $kodebpr, int $periodeId): array
     {
         $sections = $this->showtahunanModel->getSections($kodebpr, $periodeId);
         $zip = $pdf = [];
         foreach ($sections as $s) {
-            if (!$s['table'] || ($s['filled'] && $s['approved'])) {
+            if (!$s['table'] || ($s['filled'] && $s['approved'] && ($s['link'] !== 'Laporanberkelanjutan' || $this->lbReady($kodebpr, $periodeId)))) {
                 continue;
             }
+            $name = $s['name'] . ($s['filled'] && $s['approved'] ? ' (isian belum lengkap)' : '');
             if (in_array($s['link'], self::ZIP_SECTIONS, true)) {
-                $zip[] = $s['name'];
+                $zip[] = $name;
             } else {
-                $pdf[] = $s['name'];
+                $pdf[] = $name;
             }
         }
         return [$sections, $zip, $pdf];
@@ -131,10 +130,8 @@ class Showtahunan extends Controller
             'sections' => $sections,
             'zipPending' => $zipPending,
             'pdfPending' => $pdfPending,
-            // Kartu cover PDF (pilih: PE/Admin)
             'cover' => Covertahunan::cardData($this->userKodebpr, $periodeId,
                 service('authorization')->inGroup('pe', (int) $this->auth->id()) || service('authorization')->inGroup('admin', (int) $this->auth->id())),
-            // Komentar belum dibaca per kartu (satu query untuk semua halaman)
             'unreadComments' => (new \App\Models\M_komentar())->unreadCounts(
                 $this->userKodebpr, $periodeId, (int) $this->auth->id(), \App\Models\M_komentar::GROUP_TAHUNAN
             ),
@@ -206,7 +203,7 @@ class Showtahunan extends Controller
             ->setHeader('Content-Length', (string) strlen($content))
             ->setBody($content);
     }
-    /** PDF Laporan Tahunan lengkap (cover + daftar isi + Kepengurusan dan Kepemilikan s.d. Dokumen Pendukung, tanpa Transparansi). */
+
     public function exportPdf()
     {
         if ($redirect = $this->checkAuth()) {

@@ -25,10 +25,6 @@ class Filters extends BaseConfig
         // 'guard' => \App\Filters\GuardFilter::class
     ];
 
-    /**
-     * List of filter aliases that are always
-     * applied before and after every request.
-     */
     public array $globals = [
         'before' => [
             // 'honeypot',

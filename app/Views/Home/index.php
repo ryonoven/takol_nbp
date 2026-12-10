@@ -2,6 +2,21 @@
 
 $p = $progress;
 $progressPct = $p['total'] ? (int) round($p['done'] / $p['total'] * 100) : 0;
+// Progres per jenis laporan (periode terbaru): jenis => [judul, ikon, warna, url halaman periode, teks belum ada periode]
+$jenisMeta = [
+    'semesteran' => ['Semesteran', 'fa-clipboard-check', '#10b981', base_url('Periodesemesteran'), 'periode semesteran'],
+    'tahunan' => ['Tahunan', 'fa-chart-line', '#3b82f6', base_url('periodetahunan'), 'periode tahunan'],
+    'saf' => ['SAF', 'fa-user-secret', '#ef4444', base_url('Periodesaf'), 'periode SAF'],
+];
+$pa = $progressAll ?? ['tahunan' => $p + ['label' => null]];
+$pctOf = static fn(array $x) => $x['total'] ? (int) round($x['done'] / $x['total'] * 100) : 0;
+$todoTab = 'tahunan';
+foreach (array_keys($jenisMeta) as $j) {
+    if (!empty($pa[$j]['pending'])) {
+        $todoTab = $j;
+        break;
+    }
+}
 $totalPeriode = array_sum(array_column($periodes, 'count'));
 
 $latestLabel = static function (?array $l, bool $semester): string {
@@ -63,12 +78,22 @@ $ring = static function (int $pct, string $color): string {
     </section>
 
     <div class="db-body">
-        <?php if ($profilPct < 100): ?>
+        <?php if (!empty($profilMissing)): ?>
             <a class="db-alert reveal" href="<?= base_url('infobpr') ?>">
                 <i class="fas fa-exclamation-circle"></i>
                 <div>
                     <strong>Lengkapi informasi BPR sebelum memulai pelaporan.</strong>
                     <span>Belum diisi: <?= esc(implode(', ', $profilMissing)) ?></span>
+                </div>
+                <i class="fas fa-arrow-right db-alert-go"></i>
+            </a>
+        <?php endif; ?>
+        <?php if (!empty($kantorMissing)): ?>
+            <a class="db-alert reveal" href="<?= base_url('infobpr') ?>#jaringan-kantor">
+                <i class="fas fa-sitemap"></i>
+                <div>
+                    <strong>Jaringan Kantor belum lengkap.</strong>
+                    <span><?= esc(implode(' dan ', $kantorMissing)) ?> belum diisi. Isi daftar kantor beserta alamat dan nomor telepon di Informasi BPR, atau tandai <b>Tidak memiliki</b>.</span>
                 </div>
                 <i class="fas fa-arrow-right db-alert-go"></i>
             </a>
@@ -81,18 +106,21 @@ $ring = static function (int $pct, string $color): string {
                 <div>
                     <div class="db-stat-val"><span data-count="<?= $profilPct ?>">0</span>%</div>
                     <div class="db-stat-lbl">Profil BPR</div>
-                    <div class="db-stat-sub"><?= $profilPct === 100 ? 'Lengkap' : count($profilMissing) . ' data belum diisi' ?></div>
+                    <div class="db-stat-sub"><?= $profilPct === 100 ? 'Lengkap' : (int) ($profilTodo ?? count($profilMissing)) . ' data belum diisi' ?></div>
                 </div>
             </a>
 
-            <a class="db-stat reveal" href="<?= base_url('periodetahunan') ?>">
-                <?= $ring($progressPct, '#10b981') ?>
-                <div>
-                    <div class="db-stat-val"><span data-count="<?= (int) $p['done'] ?>">0</span><small>/<?= (int) $p['total'] ?></small></div>
-                    <div class="db-stat-lbl">Laporan Tahunan <?= esc((string) ($p['tahun'] ?? '')) ?></div>
-                    <div class="db-stat-sub"><?= $p['total'] ? 'bagian disetujui Direktur Utama' : 'Belum ada periode tahunan' ?></div>
-                </div>
-            </a>
+            <div class="db-stat db-stat-prog reveal">
+                <div class="db-stat-lbl db-prog-head"><i class="fas fa-tasks"></i> Progres Laporan</div>
+                <?php foreach ($jenisMeta as $j => [$jt, $ji, $jc, $ju]): $x = $pa[$j] ?? ['done' => 0, 'total' => 0, 'label' => null]; $xp = $pctOf($x); ?>
+                    <a class="db-prog-row" href="<?= $ju ?>" title="<?= esc($x['label'] ? 'Laporan ' . $jt . ' ' . $x['label'] : 'Belum ada periode', 'attr') ?>">
+                        <span class="db-prog-name"><i class="fas <?= $ji ?>" style="color:<?= $jc ?>"></i> <?= $jt ?>
+                            <small><?= $x['label'] ? esc($x['label']) : 'Belum ada periode' ?></small></span>
+                        <span class="db-prog-val"><?= $x['total'] ? $xp . '%' : '—' ?></span>
+                        <span class="db-bar db-bar-sm"><span style="--w: <?= $xp ?>%; background: <?= $jc ?>"></span></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
 
             <a class="db-stat reveal<?= $unreadComments ? ' db-stat-alert' : '' ?>" href="<?= base_url('periodetahunan') ?>">
                 <div class="db-stat-icon"><i class="fas fa-comment-dots"></i></div>
@@ -144,26 +172,38 @@ $ring = static function (int $pct, string $color): string {
             <!-- Yang perlu diselesaikan -->
             <aside class="db-todo reveal">
                 <h2 class="db-h2"><i class="fas fa-tasks"></i> Perlu Diselesaikan</h2>
-                <?php if (!$p['total']): ?>
-                    <p class="db-lead">Belum ada periode laporan tahunan.</p>
-                    <a class="db-btn" href="<?= base_url('periodetahunan') ?>"><i class="fas fa-plus"></i> Buat periode tahunan</a>
-                <?php elseif (!$p['pending']): ?>
-                    <div class="db-done"><i class="fas fa-check-circle"></i> Semua bagian Laporan Tahunan <?= esc((string) $p['tahun']) ?> sudah disetujui. Siap di-export.</div>
-                <?php else: ?>
-                    <p class="db-lead">Laporan Tahunan <?= esc((string) $p['tahun']) ?> — menunggu persetujuan Direktur Utama:</p>
-                    <ul class="db-todo-list">
-                        <?php foreach (array_slice($p['pending'], 0, 6) as $name): ?>
-                            <li><i class="far fa-circle"></i> <?= esc($name) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php if (count($p['pending']) > 6): ?>
-                        <p class="db-more">+<?= count($p['pending']) - 6 ?> bagian lainnya</p>
-                    <?php endif; ?>
-                    <div class="db-bar" role="progressbar" aria-valuenow="<?= $progressPct ?>" aria-valuemin="0" aria-valuemax="100">
-                        <span style="--w: <?= $progressPct ?>%"></span>
+                <div class="db-tabs" role="tablist" aria-label="Jenis laporan">
+                    <?php foreach ($jenisMeta as $j => [$jt, $ji]): $n = count($pa[$j]['pending'] ?? []); ?>
+                        <button type="button" role="tab" class="db-tab<?= $j === $todoTab ? ' active' : '' ?>" data-tab="<?= $j ?>" id="dbTab-<?= $j ?>"
+                            aria-selected="<?= $j === $todoTab ? 'true' : 'false' ?>" aria-controls="dbPane-<?= $j ?>"><?= $jt ?><?php if ($n): ?> <b><?= $n ?></b><?php endif; ?></button>
+                    <?php endforeach; ?>
+                </div>
+                <?php foreach ($jenisMeta as $j => [$jt, $ji, $jc, $ju, $jnone]): $x = $pa[$j] ?? ['done' => 0, 'total' => 0, 'label' => null, 'pending' => []]; $xp = $pctOf($x); ?>
+                    <div class="db-pane" role="tabpanel" id="dbPane-<?= $j ?>" aria-labelledby="dbTab-<?= $j ?>" <?= $j === $todoTab ? '' : 'hidden' ?>>
+                        <?php if (!$x['label']): ?>
+                            <p class="db-lead">Belum ada <?= $jnone ?>.</p>
+                            <a class="db-btn" href="<?= $ju ?>"><i class="fas fa-plus"></i> Buat <?= $jnone ?></a>
+                        <?php elseif (!$x['total']): ?>
+                            <p class="db-lead">Laporan <?= $jt ?> <?= esc($x['label']) ?> — status belum dapat dihitung.</p>
+                        <?php elseif (!$x['pending']): ?>
+                            <div class="db-done"><i class="fas fa-check-circle"></i> Laporan <?= $jt ?> <?= esc($x['label']) ?>: <?= esc($x['doneText'] ?? 'Selesai.') ?></div>
+                        <?php else: ?>
+                            <p class="db-lead">Laporan <?= $jt ?> <?= esc($x['label']) ?> — <?= esc($x['lead'] ?? '') ?></p>
+                            <ul class="db-todo-list">
+                                <?php foreach (array_slice($x['pending'], 0, 6) as $name): ?>
+                                    <li><i class="far fa-circle"></i> <?= esc($name) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                            <?php if (count($x['pending']) > 6): ?>
+                                <p class="db-more">+<?= count($x['pending']) - 6 ?> bagian lainnya</p>
+                            <?php endif; ?>
+                            <div class="db-bar" role="progressbar" aria-valuenow="<?= $xp ?>" aria-valuemin="0" aria-valuemax="100">
+                                <span style="--w: <?= $xp ?>%"></span>
+                            </div>
+                            <div class="db-bar-lbl"><?= $xp ?>% selesai · <?= (int) $x['done'] ?>/<?= (int) $x['total'] ?> <a href="<?= $ju ?>">Buka <i class="fas fa-arrow-right"></i></a></div>
+                        <?php endif; ?>
                     </div>
-                    <div class="db-bar-lbl"><?= $progressPct ?>% selesai</div>
-                <?php endif; ?>
+                <?php endforeach; ?>
                 <small class="db-note">Ringkasan diperbarui tiap 5 menit.</small>
             </aside>
         </div>
@@ -261,6 +301,21 @@ $ring = static function (int $pct, string $color): string {
     .db-done { padding: 12px; border-radius: 12px; background: #ecfdf5; color: #065f46; font-size: .86rem; font-weight: 600; }
     .db-btn { display: inline-flex; gap: 6px; align-items: center; padding: 9px 14px; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 600; font-size: .85rem; text-decoration: none; }
     .db-btn:hover { color: #fff; text-decoration: none; background: var(--brand-d); }
+    .db-tabs { display: flex; gap: 4px; padding: 4px; margin: 10px 0 14px; background: #f1f5f9; border-radius: 12px; }
+    .db-tab { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 7px 6px; font-size: .8rem; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .db-tab b { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: #fde68a; color: #92400e; font-size: .68rem; line-height: 18px; }
+    .db-tab.active { background: #fff; color: var(--brand); box-shadow: 0 2px 6px rgba(15, 23, 42, .08); }
+    .db-tab:focus-visible { outline: 2px solid #a5b4fc; }
+    .db-bar-lbl a { float: right; font-weight: 700; color: var(--brand); text-decoration: none; }
+    .db-stat-prog { flex-direction: column; align-items: stretch; gap: 8px; }
+    .db-prog-head { margin: 0; display: flex; align-items: center; gap: 8px; }
+    .db-prog-head i { color: var(--brand); }
+    .db-prog-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; color: inherit; text-decoration: none !important; border-radius: 8px; }
+    .db-prog-row:hover .db-prog-name { color: var(--brand); }
+    .db-prog-name { font-size: .8rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .db-prog-name small { font-weight: 500; color: var(--muted); margin-left: 2px; }
+    .db-prog-val { font-size: .8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .db-bar-sm { grid-column: 1 / -1; height: 6px; }
     .db-note { display: block; margin-top: 14px; color: #94a3b8; font-size: .72rem; }
 
     /* Muncul saat terlihat */
@@ -291,6 +346,19 @@ $ring = static function (int $pct, string $color): string {
             h < 11 ? 'Selamat pagi,' : h < 15 ? 'Selamat siang,' : h < 18 ? 'Selamat sore,' : 'Selamat malam,';
         document.getElementById('dbToday').textContent =
             new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+        // Tab "Perlu Diselesaikan"
+        var tabs = document.querySelectorAll('.db-tab');
+        tabs.forEach(function (t) {
+            t.addEventListener('click', function () {
+                tabs.forEach(function (x) {
+                    var on = x === t;
+                    x.classList.toggle('active', on);
+                    x.setAttribute('aria-selected', on ? 'true' : 'false');
+                    document.getElementById('dbPane-' + x.dataset.tab).hidden = !on;
+                });
+            });
+        });
 
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

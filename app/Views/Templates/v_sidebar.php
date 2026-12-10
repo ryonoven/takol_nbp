@@ -39,6 +39,7 @@ $menu = [
         ['Periodesemesteran', 'fa-clipboard-check', 'Laporan Semesteran'],
         ['Periodetahunan', 'fa-chart-line', 'Laporan Tahunan'],
         ['Periodesaf', 'fa-user-secret', 'Laporan SAF'],
+        ['Periodesaf', 'fas fa-laptop', 'Laporan IT'],
     ]],
 ];
 $isAdmin = in_groups('admin');

@@ -56,6 +56,7 @@ class BukuTahunan
         'Komitmenkontinjensi' => 'keuangan',
         'Perubahanekuitas' => 'ekuitas',
         'Aruskas' => 'keuangan',
+        'Laporanberkelanjutan' => 'berkelanjutan',
     ];
 
     private const LANDSCAPE = ['Perubahanekuitas'];
@@ -81,6 +82,14 @@ class BukuTahunan
             $parts = [];
             foreach (M_showtahunan::SECTIONS as $s) {
                 if (($s['group'] ?? '') === 'tatakelola') {
+                    continue;
+                }
+                // Laporan Berkelanjutan (PDF terlampir atau dari formulir lengkap) digabung di Dokumen Pendukung (F0000), tidak di buku ini
+                if ($s['link'] === 'Laporanberkelanjutan') {
+                    $lb = \App\Models\M_laporanberkelanjutan::class;
+                    $row = $this->single($lb);
+                    $parts[] = ['group' => $s['group'], 'code' => $s['code'], 'name' => $s['name'], 'file' => null, 'pages' => 0,
+                        'note' => $lb::isReady($row) ? 'Terlampir pada Dokumen Pendukung' : ($row ? 'Belum lengkap' : null)];
                     continue;
                 }
                 $file = null;
@@ -155,6 +164,136 @@ class BukuTahunan
     /** Render bagian dari data tersimpan; null bila belum diisi. */
     private function native(array $s): ?string
     {
+        $out = $this->renderNative($s);
+        return $out === null ? null : $this->tmpFile($out);
+    }
+
+    /**
+     * PDF Laporan Berkelanjutan dari formulir (isi PDF; null bila belum pernah diisi).
+     * Dipakai halaman Laporan Berkelanjutan (pratinjau/unduh) & PDF gabungan Dokumen Pendukung (F0000).
+     */
+    public function berkelanjutanPdf(): ?string
+    {
+        $data = $this->dataBerkelanjutan();
+        $sec = current(array_filter(M_showtahunan::SECTIONS, static fn($s) => $s['link'] === 'Laporanberkelanjutan'));
+        if ($data === null || !$sec) {
+            return null;
+        }
+        $tahun = (string) $this->periode['tahun'];
+        $nama = (string) ($this->bpr['namabpr'] ?? '');
+        $tmp = [];
+        try {
+            // 1. Isi: header di setiap halaman, nomor halaman mulai 1; catat halaman tiap judul (data-toc) untuk Daftar Isi
+            $toc = [];
+            $pdf = $this->dompdf();
+            $pdf->setCallbacks([['event' => 'begin_frame', 'f' => static function ($frame, $canvas) use (&$toc): void {
+                $node = $frame->get_node();
+                if ($node instanceof \DOMElement && $node->hasAttribute('data-toc')) {
+                    $key = spl_object_id($node);
+                    $toc[$key] ??= [$node->getAttribute('data-toc'), (int) $node->getAttribute('data-lv'), $canvas->get_page_number()];
+                }
+            }]]);
+            $pdf->loadHtml(view('Laporantahunan/pdf_buku', [
+                'kind' => 'berkelanjutan', 'd' => $data, 'sec' => $sec, 'bpr' => $this->bpr, 'logo' => $this->logo,
+                'tahun' => (int) $tahun, 'landscape' => false, 'standalone' => true,
+            ]));
+            $pdf->setPaper('A4');
+            $pdf->render();
+            $label = 'Laporan Berkelanjutan ' . $tahun . ' · ' . $nama;
+            $pdf->getCanvas()->page_script(static function (int $no, int $count, $canvas, $fm) use ($label): void {
+                $font = $fm->getFont('Helvetica');
+                $w = $canvas->get_width();
+                $y = $canvas->get_height() - 34;
+                $canvas->line(51, $y - 5, $w - 51, $y - 5, [0.6, 0.6, 0.6], 0.5);
+                $canvas->text(51, $y, mb_strimwidth($label, 0, 95, '…'), $font, 7.5, [0.35, 0.35, 0.35]);
+                $txt = 'Halaman ' . $no . ' dari ' . $count;
+                $canvas->text($w - 51 - $fm->getTextWidth($txt, $font, 7.5), $y, $txt, $font, 7.5, [0.35, 0.35, 0.35]);
+            });
+            $tmp[] = $body = tempnam(sys_get_temp_dir(), 'lbb');
+            file_put_contents($body, $pdf->output());
+
+            // 2. Daftar Isi (tanpa header & nomor halaman)
+            $toc = array_values($toc);
+            $tocPdf = $this->dompdf();
+            $tocPdf->loadHtml(view('Laporantahunan/pdf_berkelanjutan_toc', ['toc' => $toc, 'nama' => $nama, 'tahun' => $tahun]));
+            $tocPdf->setPaper('A4');
+            $tocPdf->render();
+            $tmp[] = $tocFile = tempnam(sys_get_temp_dir(), 'lbt');
+            file_put_contents($tocFile, $tocPdf->output());
+
+            // 3. Cover (desain cover laporan tahunan BPR, judul "LAPORAN BERKELANJUTAN")
+            $tmp[] = $cover = tempnam(sys_get_temp_dir(), 'lbc');
+            file_put_contents($cover, Covertahunan::renderPdf($this->bpr, $tahun, Covertahunan::coverFor($this->kodebpr, (int) $this->periode['id'], 'lb'), null, Covertahunan::title('lb')));
+
+            $tmp[] = $out = tempnam(sys_get_temp_dir(), 'lbo');
+            PdfMerger::merge([$cover, $tocFile, $body], $out);
+            return (string) file_get_contents($out);
+        } finally {
+            foreach ($tmp as $f) {
+                @unlink($f);
+            }
+        }
+    }
+
+    private function dompdf(): Dompdf
+    {
+        $o = new Options();
+        $o->set('isRemoteEnabled', false);
+        $o->set('isPhpEnabled', false);
+        $o->set('defaultFont', 'Helvetica');
+        $o->set('tempDir', WRITEPATH . 'cache');
+        $o->set('fontCache', WRITEPATH . 'cache');
+        return new Dompdf($o);
+    }
+
+    /**
+     * File PDF Laporan Berkelanjutan untuk digabung ke Dokumen Pendukung (F0000):
+     * PDF terlampir, atau PDF dari formulir bila semua isian lengkap (di-cache per isi data); null bila belum siap.
+     */
+    public static function berkelanjutanFile(string $kodebpr, array $periode): ?string
+    {
+        $m = new \App\Models\M_laporanberkelanjutan();
+        $row = $m->findFor((int) $periode['id'], $kodebpr);
+        if (!$row) {
+            return null;
+        }
+        if ($p = $m::lampiranPath($row)) {
+            return $p;
+        }
+        if ($m::missing($row)) {
+            return null;
+        }
+        $dir = WRITEPATH . 'cache/laporanberkelanjutan/';
+        $prefix = preg_replace('/[^A-Za-z0-9_-]/', '', $kodebpr) . '_' . (int) $periode['id'] . '_';
+        $bpr = (new M_infobpr())->getBprByKode($kodebpr) ?? [];
+        unset($row['is_approved'], $row['approved_by'], $row['approved_at']);
+        // 2 = versi tata letak (cover + daftar isi + header/nomor halaman); cover ikut menentukan isi
+        $cv = Covertahunan::coverFor($kodebpr, (int) $periode['id'], 'lb');
+        $cvSet = ($c = \App\Libraries\CoverDesign::parseCustom($cv)) ? \App\Libraries\CoverDesign::customSettings($c[0], $c[1]) : null;   // pengaturan desain sendiri
+        $hash = substr(md5(json_encode([2, $row, $bpr, (new \App\Models\M_infobprkantor())->byBpr($kodebpr), $periode['tahun'], $cv, $cvSet])), 0, 12);
+        $out = $dir . $prefix . $hash . '.pdf';
+        if (is_file($out)) {
+            return $out;
+        }
+        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+            return null;
+        }
+        $pdf = (new self($kodebpr, $periode))->berkelanjutanPdf();
+        if ($pdf === null || file_put_contents($out . '.tmp', $pdf) === false) {
+            return null;
+        }
+        rename($out . '.tmp', $out);
+        foreach (glob($dir . $prefix . '*.pdf') ?: [] as $old) {
+            if ($old !== $out) {
+                @unlink($old);
+            }
+        }
+        return $out;
+    }
+
+    /** Isi PDF (Dompdf) satu bagian native; null bila belum diisi. */
+    private function renderNative(array $s): ?string
+    {
         $kind = self::NATIVE[$s['link']];
         $data = $this->{'data' . ucfirst($kind)}($s['link']);
         if ($data === null) {
@@ -173,7 +312,7 @@ class BukuTahunan
         ]));
         $pdf->setPaper('A4', in_array($s['link'], self::LANDSCAPE, true) ? 'landscape' : 'portrait');
         $pdf->render();
-        return $this->tmpFile($pdf->output());
+        return $pdf->output();
     }
 
     private function pid(): int
@@ -294,6 +433,24 @@ class BukuTahunan
         return $row ? ['cfg' => $cfg, 'row' => $row, 'sections' => $cfg['model']::SECTIONS] : null;
     }
 
+    private function dataBerkelanjutan(): ?array
+    {
+        $m = \App\Models\M_laporanberkelanjutan::class;
+        $row = $this->single($m);
+        if (!$row) {
+            return null;
+        }
+        $tables = [];
+        foreach ($m::TABLES as $t => [$huruf, $title]) {
+            $rows = $m::rows($row, $t);
+            $tables[$t] = ['huruf' => $huruf, 'title' => $title, 'rows' => $rows, 'o' => $m::opts($t), 'tot' => $m::totals($rows)];
+        }
+        $texts = array_map(static fn($f) => (string) ($row[$f] ?? ''), array_combine(array_keys($m::TEXTS), array_keys($m::TEXTS)));
+        $kantor = (new \App\Models\M_infobprkantor())->byBpr($this->kodebpr);
+        return ['t' => $texts, 'kantor' => $kantor, 'tables' => $tables, 'saham' => $m::saham($row), 'produk' => ($row['produk'] ?? null) === null ? [] : $m::produk($row), 'target' => $m::tree($row, 'target'), 'tk' => $m::tataKelola($row, (string) ($this->bpr['namabpr'] ?? '')),
+            'kb' => ($row['kb_tabel'] ?? null) === null ? [] : $m::kbTabel($row), 'ks' => $m::tree($row, 'ks_kinerja'), 'ttd' => $m::ttd($row)];
+    }
+
     private function dataEkuitas(): ?array
     {
         $row = $this->single(\App\Models\M_perubahanekuitas::class);
@@ -312,7 +469,7 @@ class BukuTahunan
         $lastGroup = null;
         foreach ($parts as $i => $p) {
             if ($p['group'] !== $lastGroup) {
-                $lines[] = ['g', M_showtahunan::GROUPS[$p['group']][0] ?? $p['group']];
+                $lines[] = ['g', M_showtahunan::GROUPS[$p['group']][3] ?? M_showtahunan::GROUPS[$p['group']][0] ?? $p['group']];
                 $lastGroup = $p['group'];
             }
             $lines[] = ['s', $i];
@@ -425,7 +582,12 @@ class BukuTahunan
                     $pdf->Cell(18, 6, (string) $p['start'], 0, 0, 'R', false, $links[$v]);
                 } else {
                     $pdf->SetFont('Helvetica', 'I', 8);
-                    $pdf->Cell(18, 6, 'Belum diisi', 0, 0, 'R');
+                    if (!empty($p['note'])) {
+                        $pdf->SetX(118);
+                        $pdf->Cell(72, 6, self::t($p['note']), 0, 0, 'R');
+                    } else {
+                        $pdf->Cell(18, 6, 'Belum diisi', 0, 0, 'R');
+                    }
                 }
                 $y += 6.4;
             }

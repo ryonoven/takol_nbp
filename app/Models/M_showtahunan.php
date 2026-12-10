@@ -12,9 +12,11 @@ class M_showtahunan extends Model
         'pengurus' => ['Kepengurusan dan Kepemilikan', 'fa-users', '#0ea5e9'],
         'usaha' => ['Perkembangan Usaha BPR', 'fa-chart-line', '#8b5cf6'],
         'strategi' => ['Strategi dan Kebijakan Manajemen', 'fa-chess', '#f59e0b'],
-        'kegiatan' => ['Kegiatan Usaha dan Perkembangan BPR', 'fa-briefcase', '#10b981'],
+        'kegiatan' => ['Laporan Manajemen', 'fa-briefcase', '#10b981'],
         'sdm' => ['Pengembangan Sumber Daya Manusia', 'fa-user-graduate', '#14b8a6'],
         'keuangan' => ['Laporan Keuangan Tahunan', 'fa-file-invoice-dollar', '#f97316'],
+        // [3] = judul pada PDF (daftar isi), bila berbeda
+        'berkelanjutan' => ['Laporan Berkelanjutan (Bukan RAKB / Realisasi RAKB)', 'fa-seedling', '#16a34a', 'Laporan Berkelanjutan'],
         'pernyataan' => ['Laporan Akuntan Publik & Surat Pernyataan & Dokumen Pendukung', 'fa-file-signature', '#ec4899'],
         'tatakelola' => ['Transparansi Tata Kelola', 'fa-balance-scale', '#6366f1'],
     ];
@@ -44,6 +46,7 @@ class M_showtahunan extends Model
         ['name' => 'Laporan Komitmen dan Kontinjensi', 'link' => 'Komitmenkontinjensi', 'table' => 'komitmenkontinjensi', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.03.00'],
         ['name' => 'Laporan Perubahan Ekuitas', 'link' => 'Perubahanekuitas', 'table' => 'perubahanekuitas', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.04.00'],
         ['name' => 'Laporan Arus Kas', 'link' => 'Aruskas', 'table' => 'aruskas', 'gate' => false, 'group' => 'keuangan', 'code' => 'B.05.00'],
+        ['name' => 'Laporan Berkelanjutan', 'link' => 'Laporanberkelanjutan', 'table' => 'laporanberkelanjutan', 'gate' => false, 'group' => 'berkelanjutan', 'code' => 'LB'],
         ['name' => 'Transparansi Pelaksanaan Tata Kelola', 'link' => 'Showtransparansi', 'table' => 'showtransparansi', 'via' => 'transparansi', 'group' => 'tatakelola', 'code' => 'B'],
         ['name' => 'Laporan Akuntan Publik', 'link' => 'Laporanakuntan', 'table' => 'laporanakuntan', 'group' => 'pernyataan', 'code' => 'C.01.00'],
         ['name' => 'Surat Pernyataan Direksi', 'link' => 'Suratpernyataandireksi', 'table' => 'suratpernyataandireksi', 'group' => 'pernyataan', 'code' => 'D.00.00'],

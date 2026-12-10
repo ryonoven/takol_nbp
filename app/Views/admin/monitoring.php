@@ -1,14 +1,10 @@
 <?php
 /**
- * Monitoring Pelaporan (admin): matriks BPR × bagian Laporan Tahunan.
- * Variabel: $tahun, $tahunList, $mon ['sections', 'transSections', 'bprs', 'summary', 'generated']
+ * Monitoring Pelaporan (admin): matriks BPR × bagian laporan (Tahunan / Semesteran / SAF).
+ * Variabel: $jenis, $jenisList [jenis => judul], $key (periode), $list [key => label], $title, $qs,
+ *           $mon ['sections' [{name, short}], 'bprs', 'summary', 'detailHint', 'generated']
  */
-$short = [
-    'Riwayatbpr' => 'Riwayat', 'Penjelasannpl' => 'NPL', 'Usahasignifikan' => 'Usaha Sig.', 'Kebijaksanaanmanathn' => 'Strategi',
-    'Bidusahathn' => 'Bid. Usaha', 'Titahunan' => 'TI', 'Perkembanganpasar' => 'Pasar', 'Kerjasamabpr' => 'Kerja Sama',
-    'Kegiatanpengembangan' => 'Pengemb.', 'Laporanakuntan' => 'Akuntan', 'Suratpernyataandireksi' => 'Surat Pern.',
-    'Dokumenpendukung' => 'Dok. Pend.', 'Showtransparansi' => 'Transparansi',
-];
+$jenisIcon = ['tahunan' => 'fa-chart-line', 'semesteran' => 'fa-clipboard-check', 'saf' => 'fa-user-secret'];
 $stLabel = ['none' => 'Belum diisi', 'draft' => 'Draf (belum disetujui)', 'komut' => 'Disetujui Komisaris Utama', 'ok' => 'Selesai / disetujui', 'skip' => 'Tidak ada data (opsional)'];
 $stIcon = ['none' => 'fa-minus', 'draft' => 'fa-pen', 'komut' => 'fa-user-check', 'ok' => 'fa-check', 'skip' => 'fa-circle'];
 $rowLabel = ['noperiode' => ['Belum membuat periode', 'gray'], 'notstarted' => ['Belum mulai', 'red'], 'progress' => ['Dalam proses', 'amber'], 'ready' => ['Siap export', 'green']];
@@ -21,22 +17,31 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
     <header class="pu-head">
         <div class="pu-head-main">
             <span class="pu-kicker">Admin · Monitoring Pelaporan</span>
-            <h1 class="pu-title">Laporan Tahunan <?= (int) $tahun ?></h1>
+            <h1 class="pu-title"><?= esc($title) ?></h1>
             <div class="pu-meta">
                 <span class="pu-year"><i class="far fa-clock"></i> Data per <?= esc(date('d/m/Y H:i', strtotime($mon['generated']))) ?></span>
             </div>
         </div>
         <form class="mon-tools" method="get" action="<?= site_url('monitoring') ?>">
-            <label class="sr-only" for="monTahun">Tahun</label>
-            <select id="monTahun" name="tahun" class="pu-input" onchange="this.form.submit()">
-                <?php foreach ($tahunList ?: [$tahun] as $t): ?>
-                    <option value="<?= $t ?>" <?= $t === $tahun ? 'selected' : '' ?>>Tahun <?= $t ?></option>
+            <input type="hidden" name="jenis" value="<?= esc($jenis, 'attr') ?>">
+            <label class="sr-only" for="monPeriode">Periode</label>
+            <select id="monPeriode" name="<?= $jenis === 'tahunan' ? 'tahun' : 'periode' ?>" class="pu-input" onchange="this.form.submit()">
+                <?php foreach ($list ?: [$key => $key] as $k => $lbl): ?>
+                    <option value="<?= esc((string) $k, 'attr') ?>" <?= (string) $k === $key ? 'selected' : '' ?>><?= esc($lbl) ?></option>
                 <?php endforeach; ?>
             </select>
-            <a class="pu-btn pu-btn-light" href="<?= site_url('monitoring') . '?tahun=' . $tahun . '&refresh=1' ?>" title="Hitung ulang data"><i class="fas fa-sync-alt"></i> Muat ulang</a>
-            <a class="pu-btn pu-btn-light" href="<?= site_url('monitoring/csv') . '?tahun=' . $tahun ?>"><i class="fas fa-file-csv"></i> CSV</a>
+            <a class="pu-btn pu-btn-light" href="<?= site_url('monitoring') . '?' . esc($qs, 'attr') . '&amp;refresh=1' ?>" title="Hitung ulang data"><i class="fas fa-sync-alt"></i> Muat ulang</a>
+            <a class="pu-btn pu-btn-light" href="<?= site_url('monitoring/csv') . '?' . esc($qs, 'attr') ?>"><i class="fas fa-file-csv"></i> CSV</a>
         </form>
     </header>
+
+    <!-- Jenis laporan -->
+    <nav class="mon-tabs" aria-label="Jenis laporan">
+        <?php foreach ($jenisList as $j => $lbl): ?>
+            <a href="<?= site_url('monitoring') . '?jenis=' . $j ?>" class="mon-tab <?= $j === $jenis ? 'active' : '' ?>" <?= $j === $jenis ? 'aria-current="page"' : '' ?>>
+                <i class="fas <?= $jenisIcon[$j] ?? 'fa-file' ?>"></i> <?= esc($lbl) ?></a>
+        <?php endforeach; ?>
+    </nav>
 
     <!-- Ringkasan -->
     <section class="mon-kpis">
@@ -69,7 +74,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
                         <th class="mon-bpr">BPR</th>
                         <th class="mon-prog">Progres</th>
                         <?php foreach ($mon['sections'] as $i => $sec): ?>
-                            <th title="<?= esc($sec['name'], 'attr') ?>"><span class="mon-no"><?= $i + 1 ?></span><?= esc($short[$sec['link']] ?? $sec['link']) ?></th>
+                            <th title="<?= esc($sec['name'], 'attr') ?>"><span class="mon-no"><?= $i + 1 ?></span><?= esc($sec['short']) ?></th>
                         <?php endforeach; ?>
                     </tr>
                 </thead>
@@ -80,7 +85,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
                             <td class="mon-bpr">
                                 <div class="mon-name"><?= esc($b['nama']) ?></div>
                                 <div class="mon-sub">Kode <?= esc($b['kodebpr']) ?><?= $b['sandi'] !== '' ? ' · Sandi ' . esc($b['sandi']) : '' ?>
-                                    <?php if ($b['periode']): ?> · <?= $b['periode']['kategori'] === 'K' ? 'Koreksi' : 'Rutin' ?><?php endif; ?></div>
+                                    <?php if ($b['periode']): ?> · <?= esc($b['periode']['label']) ?><?php endif; ?></div>
                                 <span class="mon-badge c-<?= $rc ?>"><?= $rl ?></span>
                             </td>
                             <td class="mon-prog">
@@ -90,7 +95,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
                                 <?php else: ?><small class="text-muted">—</small><?php endif; ?>
                             </td>
                             <?php if (!$b['periode']): ?>
-                                <td colspan="<?= count($mon['sections']) ?>" class="mon-noper">Periode tahun <?= (int) $tahun ?> belum dibuat</td>
+                                <td colspan="<?= count($mon['sections']) ?>" class="mon-noper">Periode <?= esc($list[$key] ?? $key) ?> belum dibuat</td>
                             <?php else: foreach ($b['cells'] as $i => $c): ?>
                                 <td class="mon-cell st-<?= $c['st'] ?>" title="<?= esc($mon['sections'][$i]['name'] . ': ' . $stLabel[$c['st']] . ($c['note'] !== '' ? ' (' . $c['note'] . ')' : ''), 'attr') ?>">
                                     <i class="fas <?= $stIcon[$c['st']] ?>" aria-hidden="true"></i><?php if ($c['note'] !== ''): ?><small><?= esc($c['note']) ?></small><?php endif; ?>
@@ -108,7 +113,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
             <?php foreach ($stLabel as $k => $lbl): ?>
                 <span><i class="mon-cell st-<?= $k ?> fas <?= $stIcon[$k] ?>"></i> <?= $lbl ?></span>
             <?php endforeach; ?>
-            <span class="text-muted">· Klik baris untuk melihat 18 bagian Transparansi</span>
+            <span class="text-muted">· <?= esc($mon['detailHint'] ?? '') ?></span>
         </div>
     </section>
 </div>
@@ -118,6 +123,13 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
 </template>
 
 <style>
+    .mon-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+    .mon-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: #fff; border: 1.5px solid var(--bd); color: #334155; font-weight: 700; font-size: .86rem; text-decoration: none !important; box-shadow: 0 2px 8px rgba(15, 23, 42, .05); }
+    .mon-tab i { color: var(--c2); }
+    .mon-tab:hover { border-color: #a5b4fc; color: var(--c2); }
+    .mon-tab.active { background: linear-gradient(135deg, var(--c1), var(--c2)); border-color: var(--c2); color: #fff; }
+    .mon-tab.active i { color: #fff; }
+    @media (max-width: 576px) { .mon-tab { flex: 1 1 100%; justify-content: center; } }
     .mon-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .mon-tools .pu-input { width: auto; min-width: 140px; }
     .mon-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -173,7 +185,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
 <script>
     (function () {
         'use strict';
-        var DATA = <?= json_encode(['trans' => array_column($mon['bprs'], 'trans'), 'names' => array_column($mon['transSections'], 'name')], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+        var DETAIL = <?= json_encode(array_column($mon['bprs'], 'detail'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
         var ICON = <?= json_encode($stIcon) ?>, LBL = <?= json_encode($stLabel) ?>;
         var table = document.getElementById('monTable'), rows = [].slice.call(table.querySelectorAll('.mon-row'));
         var search = document.getElementById('monSearch'), empty = document.getElementById('monEmpty');
@@ -201,7 +213,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
         });
         search.addEventListener('input', function () { clearTimeout(t); t = setTimeout(apply, 150); });
 
-        // Detail 18 bagian Transparansi (dibangun saat pertama dibuka)
+        // Rincian per baris (Transparansi / bagian semesteran / persetujuan SAF), dibangun saat dibuka
         function toggle(r) {
             var next = r.nextElementSibling;
             if (next && next.classList.contains('mon-detail')) {
@@ -209,11 +221,11 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
                 r.setAttribute('aria-expanded', 'false');
                 return;
             }
-            var st = DATA.trans[+r.dataset.idx] || [];
+            var st = DETAIL[+r.dataset.idx] || [];
             if (!st.length) return;
             var tr = document.getElementById('monTransTpl').content.firstElementChild.cloneNode(true);
-            tr.querySelector('.mon-trans').innerHTML = st.map(function (s, i) {
-                return '<div title="' + esc(LBL[s]) + '"><i class="fas ' + ICON[s] + ' st-' + s + '"></i>' + (i + 1) + '. ' + esc(DATA.names[i]) + '</div>';
+            tr.querySelector('.mon-trans').innerHTML = st.map(function (d) {
+                return '<div title="' + esc(LBL[d[1]]) + '"><i class="fas ' + ICON[d[1]] + ' st-' + d[1] + '"></i>' + esc(d[0]) + '</div>';
             }).join('');
             r.after(tr);
             r.setAttribute('aria-expanded', 'true');

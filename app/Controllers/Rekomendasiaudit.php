@@ -22,7 +22,7 @@ class Rekomendasiaudit extends SemesterListController
         return new M_rekomendasiaudit();
     }
 
-    /** TXT TKSBPRKS-3003 (format tidak berubah; dipakai juga oleh ZIP Laporan Semesteran). */
+    /** TXT TKSBPRKS-3003. */
     public function exporttxtrekomendasiaudit()
     {
         return $this->txtBuild('3003', static function (array $r) {

@@ -7,10 +7,11 @@ use CodeIgniter\Controller;
 use Myth\Auth\Config\Services as AuthServices;
 
 /**
- * Monitoring pelaporan seluruh BPR (khusus admin).
- *   GET monitoring?tahun=2025[&refresh=1]   dashboard
- *   GET monitoring/csv?tahun=2025           unduh rekap CSV
- * Data di-cache 60 detik per tahun; tombol "Muat ulang" memaksa hitung ulang.
+ * Monitoring pelaporan seluruh BPR (khusus admin): Laporan Tahunan, Semesteran, SAF.
+ *   GET monitoring?jenis=tahunan&tahun=2025[&refresh=1]          dashboard
+ *   GET monitoring?jenis=semesteran|saf&periode=2026-1           (tahun-semester)
+ *   GET monitoring/csv?...                                       unduh rekap CSV (parameter sama)
+ * Data di-cache 60 detik per jenis + periode; tombol "Muat ulang" memaksa hitung ulang.
  */
 class Monitoring extends Controller
 {
@@ -38,25 +39,53 @@ class Monitoring extends Controller
         return null;
     }
 
-    /** Tahun terpilih (valid) + daftar tahun. */
-    private function tahun(): array
+    /**
+     * Jenis + periode terpilih (valid): [jenis, key periode, daftar periode [key => label], judul].
+     * Tahunan: key = tahun; semesteran/saf: key = "tahun-semester".
+     */
+    private function pilihan(): array
     {
-        $list = $this->model->tahunList();
-        $req = (int) $this->request->getGet('tahun');
-        $tahun = in_array($req, $list, true) ? $req : ($list[0] ?? (int) date('Y') - 1);
-        return [$tahun, $list];
+        $jenis = (string) $this->request->getGet('jenis');
+        $jenis = isset(M_monitoring::JENIS[$jenis]) ? $jenis : 'tahunan';
+        if ($jenis === 'tahunan') {
+            $list = [];
+            foreach ($this->model->tahunList() as $t) {
+                $list[(string) $t] = 'Tahun ' . $t;
+            }
+            $req = (string) (int) $this->request->getGet('tahun');
+            $key = isset($list[$req]) ? $req : (string) (array_key_first($list) ?? (int) date('Y') - 1);
+            $title = 'Laporan Tahunan ' . $key;
+        } else {
+            $list = array_column($this->model->semesterList($jenis), 'label', 'key');
+            $req = (string) $this->request->getGet('periode');
+            $key = isset($list[$req]) ? $req : (string) (array_key_first($list) ?? date('Y') . '-1');
+            [$t, $s] = array_map('intval', explode('-', $key) + [1 => 1]);
+            $title = M_monitoring::JENIS[$jenis][0] . ' ' . $t . ' Semester ' . $s;
+        }
+        return [$jenis, $key, $list, $title];
     }
 
-    private function data(int $tahun, bool $refresh = false): array
+    private function data(string $jenis, string $key, bool $refresh = false): array
     {
-        $key = 'monitoring_tahunan_' . $tahun;
+        $ck = 'monitoring_' . $jenis . '_' . preg_replace('/[^0-9-]/', '', $key);
         $cache = service('cache');
-        if (!$refresh && ($d = $cache->get($key))) {
+        if (!$refresh && ($d = $cache->get($ck))) {
             return $d;
         }
-        $d = $this->model->tahunan($tahun);
-        $cache->save($key, $d, self::CACHE_TTL);
+        [$t, $s] = array_map('intval', explode('-', $key) + [1 => 1]);
+        $d = match ($jenis) {
+            'semesteran' => $this->model->semesteran($t, $s),
+            'saf' => $this->model->saf($t, $s),
+            default => $this->model->tahunan($t),
+        };
+        $cache->save($ck, $d, self::CACHE_TTL);
         return $d;
+    }
+
+    /** Query string jenis + periode untuk tautan. */
+    private static function qs(string $jenis, string $key): string
+    {
+        return 'jenis=' . $jenis . '&' . ($jenis === 'tahunan' ? 'tahun=' : 'periode=') . rawurlencode($key);
     }
 
     public function index()
@@ -64,13 +93,17 @@ class Monitoring extends Controller
         if ($r = $this->guard()) {
             return $r;
         }
-        [$tahun, $list] = $this->tahun();
+        [$jenis, $key, $list, $title] = $this->pilihan();
 
         $data = [
             'judul' => 'Monitoring Pelaporan',
-            'tahun' => $tahun,
-            'tahunList' => $list,
-            'mon' => $this->data($tahun, (bool) $this->request->getGet('refresh')),
+            'jenis' => $jenis,
+            'jenisList' => array_map(static fn($j) => $j[0], M_monitoring::JENIS),
+            'key' => $key,
+            'list' => $list,
+            'title' => $title,
+            'qs' => self::qs($jenis, $key),
+            'mon' => $this->data($jenis, $key, (bool) $this->request->getGet('refresh')),
         ];
 
         return view('templates/v_header', $data)
@@ -86,13 +119,14 @@ class Monitoring extends Controller
         if ($r = $this->guard()) {
             return $r;
         }
-        [$tahun] = $this->tahun();
-        $mon = $this->data($tahun);
+        [$jenis, $key, , $title] = $this->pilihan();
+        $mon = $this->data($jenis, $key);
         $label = ['none' => 'Belum diisi', 'draft' => 'Draf', 'komut' => 'Disetujui Komut', 'ok' => 'Selesai', 'skip' => 'Tidak ada data'];
         $statusLabel = ['noperiode' => 'Belum membuat periode', 'notstarted' => 'Belum mulai', 'progress' => 'Dalam proses', 'ready' => 'Siap export'];
 
         $fh = fopen('php://temp', 'w+');
         fwrite($fh, "\xEF\xBB\xBF");   // BOM agar Excel membaca UTF-8
+        fputcsv($fh, [$title], ';');
         fputcsv($fh, array_merge(['Kode BPR', 'Nama BPR', 'Sandi', 'Periode', 'Status', 'Progres (%)'], array_column($mon['sections'], 'name')), ';');
         foreach ($mon['bprs'] as $b) {
             $cells = array_map(static fn($c) => $label[$c['st']] . ($c['note'] !== '' ? ' (' . $c['note'] . ')' : ''), $b['cells']);
@@ -101,7 +135,7 @@ class Monitoring extends Controller
             }
             fputcsv($fh, array_merge([
                 "'" . $b['kodebpr'], $b['nama'], $b['sandi'],
-                $b['periode'] ? ($b['periode']['kategori'] === 'K' ? 'Koreksi' : 'Rutin') : '-',
+                $b['periode']['label'] ?? '-',
                 $statusLabel[$b['status']], $b['percent'],
             ], $cells), ';');
         }
@@ -111,7 +145,7 @@ class Monitoring extends Controller
 
         return $this->response
             ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-            ->setHeader('Content-Disposition', 'attachment; filename="monitoring-laporan-tahunan-' . $tahun . '.csv"')
+            ->setHeader('Content-Disposition', 'attachment; filename="monitoring-laporan-' . $jenis . '-' . preg_replace('/[^0-9-]/', '', $key) . '.csv"')
             ->setBody($csv);
     }
 }

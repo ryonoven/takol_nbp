@@ -268,8 +268,8 @@ class Penjelasanumum extends Controller
             return $e;
         }
 
-        $type = (string) $this->request->getPost('type');   // komut | dirut
-        $act = (string) $this->request->getPost('act');     // approve | cancel
+        $type = (string) $this->request->getPost('type');
+        $act = (string) $this->request->getPost('act');
         if (!in_array($type, ['komut', 'dirut'], true) || !in_array($act, ['approve', 'cancel'], true)) {
             return $this->json(422, ['ok' => false, 'message' => 'Permintaan tidak valid.']);
         }

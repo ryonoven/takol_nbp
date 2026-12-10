@@ -16,26 +16,42 @@ use App\Models\M_tahunancover as M;
  *  - upload  : unggah desain sendiri (JPG/PNG) lalu dipilih      — PE/Admin
  *  - delete  : hapus desain sendiri yang tidak dipakai laporan mana pun
  *  - preview : PDF 1 halaman (inline); ?download=1 untuk mengunduh cover tersimpan
+ * Parameter kind=lb (POST/GET): cover Laporan Berkelanjutan (kolom cover_lb, judul "LAPORAN BERKELANJUTAN");
+ * bila belum dipilih, Laporan Berkelanjutan memakai cover Laporan Tahunan.
  */
 class Covertahunan extends TahunanSingleController
 {
     protected const MODEL = M::class;
     public const DEFAULT = 'tpl:korporat';
 
-    /** Cover tersimpan untuk periode aktif (atau null). */
-    private function current(array $p): ?string
+    /** Jenis cover dari permintaan: 'lb' (Laporan Berkelanjutan) atau 'tahunan'. */
+    private function kind(): string
     {
-        $c = (string) ($this->model->findFor((int) $p['id'], $p['kodebpr'])['cover'] ?? '');
-        return $c !== '' && CoverDesign::isValidFor($c, $p['kodebpr'], true) ? $c : null;
+        return ($this->request->getPost('kind') ?? $this->request->getGet('kind')) === 'lb' ? 'lb' : 'tahunan';
     }
 
-    private function store(array $p, string $cover): bool
+    private static function col(string $kind): string
+    {
+        return $kind === 'lb' ? 'cover_lb' : 'cover';
+    }
+
+    public static function title(string $kind): array
+    {
+        return $kind === 'lb' ? CoverDesign::BERKELANJUTAN_TITLE : CoverDesign::TAHUNAN_TITLE;
+    }
+
+    public static function label(string $kind): string
+    {
+        return $kind === 'lb' ? 'Laporan Berkelanjutan' : 'Laporan Tahunan';
+    }
+
+    private function store(array $p, string $cover, string $kind = 'tahunan'): bool
     {
         $row = $this->model->findFor((int) $p['id'], $p['kodebpr']);
-        $data = ['cover' => $cover, 'user_id' => $this->userId];
+        $data = [self::col($kind) => $cover, 'user_id' => $this->userId];
         return (bool) ($row
             ? $this->model->update($row['id'], $data)
-            : $this->model->insert($data + ['kodebpr' => $p['kodebpr'], 'periode_id' => (int) $p['id']]));
+            : $this->model->insert($data + ['cover' => '', 'kodebpr' => $p['kodebpr'], 'periode_id' => (int) $p['id']]));
     }
 
     public function index()
@@ -57,8 +73,9 @@ class Covertahunan extends TahunanSingleController
             $s = CoverDesign::cleanSettings((array) $this->request->getPost('settings') + ['name' => CoverDesign::customSettings($c[0], $c[1])['name']]);
             file_put_contents(CoverDesign::customDir($c[0]) . $c[1] . '.json', json_encode($s));
         }
-        return $this->store($p, $cover)
-            ? $this->json(200, ['ok' => true, 'message' => 'Cover laporan tahunan disimpan.'])
+        $kind = $this->kind();
+        return $this->store($p, $cover, $kind)
+            ? $this->json(200, ['ok' => true, 'message' => 'Cover ' . self::label($kind) . ' disimpan.'])
             : $this->json(500, ['ok' => false, 'message' => 'Gagal menyimpan cover.']);
     }
 
@@ -84,7 +101,7 @@ class Covertahunan extends TahunanSingleController
         }
         $label = mb_substr(trim(pathinfo($file->getClientName(), PATHINFO_FILENAME)), 0, 60) ?: 'Desain sendiri';
         file_put_contents(CoverDesign::customDir($p['kodebpr']) . $name . '.json', json_encode(CoverDesign::cleanSettings(['name' => $label])));
-        $this->store($p, 'custom:' . $p['kodebpr'] . '/' . $name);
+        $this->store($p, 'custom:' . $p['kodebpr'] . '/' . $name, $this->kind());
         return $this->json(200, ['ok' => true, 'reload' => true, 'message' => 'Desain diunggah dan dipilih. Atur posisi teks & logo bila perlu.']);
     }
 
@@ -123,15 +140,16 @@ class Covertahunan extends TahunanSingleController
         }
         $download = $this->request->getGet('download') === '1';
         $cover = $download ? null : (string) $this->request->getGet('cover');
+        $kind = $this->kind();
         if (!$cover || !CoverDesign::isValidFor($cover, $p['kodebpr'], true)) {
-            $cover = $this->current($p) ?? self::DEFAULT;
+            $cover = self::coverFor($p['kodebpr'], (int) $p['id'], $kind);
         }
         $settings = !$download && CoverDesign::parseCustom($cover) && is_array($this->request->getGet('settings')) ? $this->request->getGet('settings') : null;
 
         $bpr = (new \App\Models\M_infobpr())->getBprByKode($p['kodebpr']) ?? [];
-        $body = self::renderPdf($bpr, (string) $p['tahun'], $cover, $settings);
+        $body = self::renderPdf($bpr, (string) $p['tahun'], $cover, $settings, self::title($kind));
         $nama = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z0-9\s]/', '', $bpr['namabpr'] ?? 'BPR')));
-        $file = $download ? 'Cover Laporan Tahunan - ' . $nama . ' - ' . $p['tahun'] . '.pdf' : 'Pratinjau-Cover-Tahunan.pdf';
+        $file = $download ? 'Cover ' . self::label($kind) . ' - ' . $nama . ' - ' . $p['tahun'] . '.pdf' : 'Pratinjau-Cover-' . ($kind === 'lb' ? 'Berkelanjutan' : 'Tahunan') . '.pdf';
         return $this->response->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', ($download ? 'attachment' : 'inline') . '; filename="' . $file . '"')
             ->setHeader('Cache-Control', 'private, no-store')
@@ -139,33 +157,41 @@ class Covertahunan extends TahunanSingleController
     }
 
     /** PDF cover 1 halaman (string). */
-    public static function renderPdf(array $bpr, string $tahun, string $cover, ?array $settings = null): string
+    public static function renderPdf(array $bpr, string $tahun, string $cover, ?array $settings = null, ?array $title = null): string
     {
         $pdf = new CoverPdf();
-        $pdf->SetTitle('Cover Laporan Tahunan ' . $tahun);
+        $pdf->SetTitle('Cover ' . ucwords(strtolower(implode(' ', $title[1] ?? ['Laporan Tahunan']))) . ' ' . $tahun);
         $pdf->AddPage();
         $pdf->renderCover([
             'namabpr' => $bpr['namabpr'] ?? '', 'nomor' => $bpr['nomor'] ?? '', 'email' => $bpr['email'] ?? '', 'webbpr' => $bpr['webbpr'] ?? '',
-            'tahun' => $tahun, 'periode' => CoverDesign::tahunanPeriode($tahun), 'title' => CoverDesign::TAHUNAN_TITLE,
+            'tahun' => $tahun, 'periode' => CoverDesign::tahunanPeriode($tahun), 'title' => $title ?? CoverDesign::TAHUNAN_TITLE,
             'logo' => !empty($bpr['logo']) ? FCPATH . 'asset/img/' . basename($bpr['logo']) : '',
             'cover' => $cover, 'cover_settings' => $settings,
         ]);
         return $pdf->Output('S');
     }
 
-    /** Cover tersimpan untuk BPR + periode (atau DEFAULT). */
-    public static function coverFor(string $kodebpr, int $periodeId): string
+    /** Cover tersimpan untuk BPR + periode (atau DEFAULT). kind 'lb': cover Laporan Berkelanjutan, bila belum dipilih ikut cover Laporan Tahunan. */
+    public static function coverFor(string $kodebpr, int $periodeId, string $kind = 'tahunan'): string
     {
-        $c = (string) ((new M())->findFor($periodeId, $kodebpr)['cover'] ?? '');
-        return $c !== '' && CoverDesign::isValidFor($c, $kodebpr, true) ? $c : self::DEFAULT;
+        $row = (new M())->findFor($periodeId, $kodebpr);
+        foreach ($kind === 'lb' ? ['cover_lb', 'cover'] : ['cover'] as $col) {
+            $c = (string) ($row[$col] ?? '');
+            if ($c !== '' && CoverDesign::isValidFor($c, $kodebpr, true)) {
+                return $c;
+            }
+        }
+        return self::DEFAULT;
     }
 
     /** Data kartu cover untuk Showtahunan. */
-    public static function cardData(string $kodebpr, int $periodeId, bool $canEdit): array
+    public static function cardData(string $kodebpr, int $periodeId, bool $canEdit, string $kind = 'tahunan'): array
     {
         $row = (new M())->findFor($periodeId, $kodebpr);
-        $cur = (string) ($row['cover'] ?? '');
+        $cur = (string) ($row[self::col($kind)] ?? '');
         return [
+            'kind' => $kind,
+            'default' => $kind === 'lb' ? self::coverFor($kodebpr, $periodeId) : self::DEFAULT,
             'current' => $cur !== '' && CoverDesign::isValidFor($cur, $kodebpr, true) ? $cur : '',
             'templates' => CoverDesign::tahunanChoices(),
             'custom' => CoverDesign::customList($kodebpr),

@@ -4,7 +4,7 @@ namespace App\Models;
 
 /**
  * Cover PDF laporan tahunan — satu baris per BPR + periode tahunan.
- * cover: "tpl:<kunci>" (template vektor) atau "custom:<kodebpr>/<file>" (desain unggahan BPR, lihat CoverDesign).
+ * cover / cover_lb (Laporan Berkelanjutan, null = ikut cover): "tpl:<kunci>" (template vektor) atau "custom:<kodebpr>/<file>" (desain unggahan BPR, lihat CoverDesign).
  */
 class M_tahunancover extends M_tahunansingle
 {
@@ -12,6 +12,6 @@ class M_tahunancover extends M_tahunansingle
 
     public static function dataFields(): array
     {
-        return ['cover'];
+        return ['cover', 'cover_lb'];
     }
 }

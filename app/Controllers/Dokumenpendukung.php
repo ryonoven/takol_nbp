@@ -148,6 +148,10 @@ class Dokumenpendukung extends Controller
             }
             $paths[] = $p;
         }
+        // Laporan Berkelanjutan (PDF terlampir / dari formulir lengkap) ikut digabung setelah ketiga dokumen
+        if ($lb = $this->lbFile((string) $row['kodebpr'], (int) $row['periode_id'])) {
+            $paths[] = $lb;
+        }
 
         $dir = WRITEPATH . 'cache/dokumenpendukung/';
         $prefix = preg_replace('/[^A-Za-z0-9_-]/', '', $row['kodebpr']) . '_' . (int) $row['periode_id'] . '_';
@@ -174,6 +178,26 @@ class Dokumenpendukung extends Controller
             }
         }
         return $out;
+    }
+
+    /** PDF Laporan Berkelanjutan untuk digabung (null bila belum siap). */
+    private function lbFile(string $kodebpr, int $periodeId): ?string
+    {
+        $p = $this->periodeModel->find($periodeId);
+        try {
+            return $p ? \App\Libraries\BukuTahunan::berkelanjutanFile($kodebpr, $p) : null;
+        } catch (\Throwable $e) {
+            log_message('error', '[Dokumenpendukung] PDF Laporan Berkelanjutan: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /** Status Laporan Berkelanjutan untuk catatan PDF gabungan: 'pdf' | 'form' | 'kurang' | 'kosong'. */
+    private function lbStatus(array $periode): string
+    {
+        $m = \App\Models\M_laporanberkelanjutan::class;
+        $row = (new $m())->findFor((int) $periode['id'], $periode['kodebpr']);
+        return !$row ? 'kosong' : ($m::lampiranPath($row) ? 'pdf' : ($m::missing($row) ? 'kurang' : 'form'));
     }
 
     // ------------------------------------------------------------------ halaman
@@ -223,6 +247,7 @@ class Dokumenpendukung extends Controller
             'canEdit' => $this->canEdit(),
             'pdfMaxKb' => M_dokumenpendukung::PDF_MAX_KB,
             'mergedName' => $this->ltbprkName($periode),
+            'lbStatus' => $this->lbStatus($periode),
         ];
 
         return view('templates/v_header', $data)

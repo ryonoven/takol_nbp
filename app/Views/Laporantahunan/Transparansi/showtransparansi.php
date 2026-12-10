@@ -24,7 +24,6 @@ $pct = $total ? (int) round($doneCount / $total * 100) : 0;
 </div>
 
 <div class="tr-wrap">
-
     <!-- Ringkasan progres -->
     <div class="tr-summary">
         <div class="tr-summary-top">
@@ -81,8 +80,7 @@ $pct = $total ? (int) round($doneCount / $total * 100) : 0;
     <?php endif; ?>
 
     <div class="generate-section">
-        <p class="generate-note">Cek kembali seluruh data, pastikan informasi BPR dan data yang diperlukan telah terisi
-            dengan benar</p>
+        <p class="generate-note">Cek kembali seluruh data, pastikan informasi BPR dan data yang diperlukan telah terisi dengan benar</p>
         <?php if ($canExport): ?>
             <a href="<?= base_url('ShowTransparansi/exportAllToZip') ?>" class="btn-generate" id="btnExportZip">
                 GENERATE TXT (.ZIP)
@@ -94,7 +92,6 @@ $pct = $total ? (int) round($doneCount / $total * 100) : 0;
 </div>
 
 <script>
-    // Cegah klik ganda saat ZIP sedang disiapkan
     (function () {
         var btn = document.getElementById('btnExportZip');
         if (!btn) return;

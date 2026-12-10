@@ -74,11 +74,16 @@ class Showsaf extends Controller
      */
     private function status(array $periode): array
     {
-        $kodebpr = $this->userKodebpr;
+        return self::statusFor((string) $this->userKodebpr, $periode);
+    }
+
+    /** Status kedua bagian laporan untuk BPR + periode tertentu (dipakai juga Monitoring admin). */
+    public static function statusFor(string $kodebpr, array $periode): array
+    {
         $periodeId = (int) $periode['id'];
 
         // I. Penerapan SAF (tabel penerapansafst; level wajib tergantung peran penginput)
-        $ap = $this->penerapanModel->getApprovalStatus($kodebpr, $periodeId);
+        $ap = (new M_penerapansafst())->getApprovalStatus($kodebpr, $periodeId);
         $levels1 = [];
         foreach (self::LEVEL_LABEL as $lv => $label) {
             if (!empty($ap[$lv]['required'])) {
@@ -97,7 +102,7 @@ class Showsaf extends Controller
 
         // II. Laporan Deskripsi Fraud / Modus Operandi (cache 5 menit di model; tanpa INSERT)
         if (in_array($periode['jenispelaporan'] ?? '', self::JENIS_LAPORAN_PDF, true)) {
-            $d = $this->laporanModel->getLaporan($kodebpr, $periodeId);
+            $d = (new LaporanPdfSafModel())->getLaporan($kodebpr, $periodeId);
             $h = $d['h'] ?? null;
             $levels2 = [];
             if ($h) {
