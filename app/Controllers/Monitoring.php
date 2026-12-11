@@ -47,14 +47,14 @@ class Monitoring extends Controller
     {
         $jenis = (string) $this->request->getGet('jenis');
         $jenis = isset(M_monitoring::JENIS[$jenis]) ? $jenis : 'tahunan';
-        if ($jenis === 'tahunan') {
+        if (in_array($jenis, M_monitoring::TAHUNAN_JENIS, true)) {
             $list = [];
-            foreach ($this->model->tahunList() as $t) {
+            foreach ($this->model->tahunList($jenis) as $t) {
                 $list[(string) $t] = 'Tahun ' . $t;
             }
             $req = (string) (int) $this->request->getGet('tahun');
             $key = isset($list[$req]) ? $req : (string) (array_key_first($list) ?? (int) date('Y') - 1);
-            $title = 'Laporan Tahunan ' . $key;
+            $title = M_monitoring::JENIS[$jenis][0] . ' ' . $key;
         } else {
             $list = array_column($this->model->semesterList($jenis), 'label', 'key');
             $req = (string) $this->request->getGet('periode');
@@ -76,6 +76,7 @@ class Monitoring extends Controller
         $d = match ($jenis) {
             'semesteran' => $this->model->semesteran($t, $s),
             'saf' => $this->model->saf($t, $s),
+            'ti' => $this->model->ti($t),
             default => $this->model->tahunan($t),
         };
         $cache->save($ck, $d, self::CACHE_TTL);
@@ -85,7 +86,7 @@ class Monitoring extends Controller
     /** Query string jenis + periode untuk tautan. */
     private static function qs(string $jenis, string $key): string
     {
-        return 'jenis=' . $jenis . '&' . ($jenis === 'tahunan' ? 'tahun=' : 'periode=') . rawurlencode($key);
+        return 'jenis=' . $jenis . '&' . (in_array($jenis, M_monitoring::TAHUNAN_JENIS, true) ? 'tahun=' : 'periode=') . rawurlencode($key);
     }
 
     public function index()
@@ -122,7 +123,7 @@ class Monitoring extends Controller
         [$jenis, $key, , $title] = $this->pilihan();
         $mon = $this->data($jenis, $key);
         $label = ['none' => 'Belum diisi', 'draft' => 'Draf', 'komut' => 'Disetujui Komut', 'ok' => 'Selesai', 'skip' => 'Tidak ada data'];
-        $statusLabel = ['noperiode' => 'Belum membuat periode', 'notstarted' => 'Belum mulai', 'progress' => 'Dalam proses', 'ready' => 'Siap export'];
+        $statusLabel = ['noperiode' => 'Belum membuat periode', 'notstarted' => 'Belum mulai', 'progress' => 'Dalam proses', 'ready' => $mon['readyLabel'] ?? 'Siap export'];
 
         $fh = fopen('php://temp', 'w+');
         fwrite($fh, "\xEF\xBB\xBF");   // BOM agar Excel membaca UTF-8

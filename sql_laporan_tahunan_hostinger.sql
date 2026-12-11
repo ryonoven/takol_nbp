@@ -1449,6 +1449,26 @@ CREATE TABLE IF NOT EXISTS `infobpr_kantor` (
   KEY `idx_infobpr_kantor_bpr` (`kodebpr`,`jenis`,`urutan`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- ---------------------------------------------------------------------
+-- Periode Laporan Penyelenggaraan Teknologi Informasi oleh BPR dan BPRS
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `periode_ti` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL,
+  `kodebpr` varchar(10) NOT NULL,
+  `tahun` year(4) NOT NULL,
+  `jenispelaporan` varchar(2) NOT NULL,
+  `kategori` enum('R','K') NOT NULL DEFAULT 'R',
+  `modalinti` bigint(20) NOT NULL,
+  `totalaset` bigint(20) NOT NULL,
+  `nomorsurat` varchar(30) NOT NULL DEFAULT '',
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_periode_ti_bpr_tahun` (`kodebpr`,`tahun`),
+  KEY `idx_periode_ti_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- =====================================================================
@@ -1491,6 +1511,7 @@ FROM (
     SELECT 'dokumenpendukung' AS nama, 11 AS harus UNION ALL
     SELECT 'dokumenpendukung_anggota' AS nama, 6 AS harus UNION ALL
     SELECT 'tahunancover' AS nama, 8 AS harus UNION ALL
+    SELECT 'periode_ti' AS nama, 11 AS harus UNION ALL
     SELECT 'tahunan_catatan' AS nama, 8 AS harus UNION ALL
     SELECT 'transparansi_comments' AS nama, 8 AS harus UNION ALL
     SELECT 'laporantahunan_comment_reads' AS nama, 7 AS harus

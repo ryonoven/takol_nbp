@@ -7,6 +7,7 @@ $jenisMeta = [
     'semesteran' => ['Semesteran', 'fa-clipboard-check', '#10b981', base_url('Periodesemesteran'), 'periode semesteran'],
     'tahunan' => ['Tahunan', 'fa-chart-line', '#3b82f6', base_url('periodetahunan'), 'periode tahunan'],
     'saf' => ['SAF', 'fa-user-secret', '#ef4444', base_url('Periodesaf'), 'periode SAF'],
+    'ti' => ['IT', 'fa-laptop', '#8b5cf6', base_url('Periodeti'), 'periode Laporan IT'],
 ];
 $pa = $progressAll ?? ['tahunan' => $p + ['label' => null]];
 $pctOf = static fn(array $x) => $x['total'] ? (int) round($x['done'] / $x['total'] * 100) : 0;
@@ -41,6 +42,11 @@ $reports = [
         'key' => 'saf', 'semester' => true, 'color' => 'red', 'icon' => 'fa-user-secret',
         'title' => 'Laporan Strategi Anti Fraud', 'url' => base_url('Periodesaf'),
         'items' => ['Penerapan Strategi Anti Fraud', 'Pelaporan per semester'],
+    ],
+    [
+        'key' => 'ti', 'semester' => false, 'color' => 'purple', 'icon' => 'fa-laptop',
+        'title' => 'Laporan Penyelenggaraan TI', 'url' => base_url('Periodeti'),
+        'items' => ['Penyelenggaraan Teknologi Informasi oleh BPR dan BPRS', 'Pelaporan per tahun'],
     ],
 ];
 
@@ -136,7 +142,7 @@ $ring = static function (int $pct, string $color): string {
                 <div>
                     <div class="db-stat-val"><span data-count="<?= (int) $totalPeriode ?>">0</span></div>
                     <div class="db-stat-lbl">Periode Pelaporan</div>
-                    <div class="db-stat-sub"><?= (int) $periodes['semesteran']['count'] ?> semester · <?= (int) $periodes['tahunan']['count'] ?> tahunan · <?= (int) $periodes['saf']['count'] ?> SAF</div>
+                    <div class="db-stat-sub"><?= (int) $periodes['semesteran']['count'] ?> semester · <?= (int) $periodes['tahunan']['count'] ?> tahunan · <?= (int) $periodes['saf']['count'] ?> SAF · <?= (int) ($periodes['ti']['count'] ?? 0) ?> IT</div>
                 </div>
             </div>
         </div>
@@ -184,7 +190,8 @@ $ring = static function (int $pct, string $color): string {
                             <p class="db-lead">Belum ada <?= $jnone ?>.</p>
                             <a class="db-btn" href="<?= $ju ?>"><i class="fas fa-plus"></i> Buat <?= $jnone ?></a>
                         <?php elseif (!$x['total']): ?>
-                            <p class="db-lead">Laporan <?= $jt ?> <?= esc($x['label']) ?> — status belum dapat dihitung.</p>
+                            <p class="db-lead">Laporan <?= $jt ?> <?= esc($x['label']) ?> — <?= esc($x['note'] ?? 'status belum dapat dihitung.') ?></p>
+                            <a class="db-btn" href="<?= $ju ?>"><i class="fas fa-arrow-right"></i> Buka Laporan <?= $jt ?></a>
                         <?php elseif (!$x['pending']): ?>
                             <div class="db-done"><i class="fas fa-check-circle"></i> Laporan <?= $jt ?> <?= esc($x['label']) ?>: <?= esc($x['doneText'] ?? 'Selesai.') ?></div>
                         <?php else: ?>
@@ -273,6 +280,7 @@ $ring = static function (int $pct, string $color): string {
     }
     .db-green { --c: #10b981; --c2: #059669; --soft: #ecfdf5; }
     .db-red { --c: #ef4444; --c2: #dc2626; --soft: #fef2f2; }
+    .db-purple { --c: #8b5cf6; --c2: #7c3aed; --soft: #f5f3ff; }
     .db-report:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(15, 23, 42, .12); color: inherit; text-decoration: none; }
     .db-report-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .db-report-icon {
@@ -301,8 +309,8 @@ $ring = static function (int $pct, string $color): string {
     .db-done { padding: 12px; border-radius: 12px; background: #ecfdf5; color: #065f46; font-size: .86rem; font-weight: 600; }
     .db-btn { display: inline-flex; gap: 6px; align-items: center; padding: 9px 14px; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 600; font-size: .85rem; text-decoration: none; }
     .db-btn:hover { color: #fff; text-decoration: none; background: var(--brand-d); }
-    .db-tabs { display: flex; gap: 4px; padding: 4px; margin: 10px 0 14px; background: #f1f5f9; border-radius: 12px; }
-    .db-tab { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 7px 6px; font-size: .8rem; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .db-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; margin: 10px 0 14px; background: #f1f5f9; border-radius: 12px; }
+    .db-tab { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 7px 4px; font-size: .8rem; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
     .db-tab b { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; background: #fde68a; color: #92400e; font-size: .68rem; line-height: 18px; }
     .db-tab.active { background: #fff; color: var(--brand); box-shadow: 0 2px 6px rgba(15, 23, 42, .08); }
     .db-tab:focus-visible { outline: 2px solid #a5b4fc; }

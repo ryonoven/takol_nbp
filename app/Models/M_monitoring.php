@@ -29,7 +29,11 @@ class M_monitoring extends Model
         'tahunan' => ['Laporan Tahunan', 'periode_tahunan'],
         'semesteran' => ['Laporan Semesteran', 'periode_semesteran'],
         'saf' => ['Laporan SAF (Semesteran)', 'periode_saf'],
+        'ti' => ['Laporan Penyelenggaraan TI', 'periode_ti'],
     ];
+
+    /** Jenis dengan periode per tahun (selain itu per semester). */
+    public const TAHUNAN_JENIS = ['tahunan', 'ti'];
 
     /** Singkatan kolom Laporan Tahunan */
     private const SHORT_TAHUNAN = [
@@ -58,10 +62,13 @@ class M_monitoring extends Model
     }
 
     /** Tahun yang memiliki periode tahunan (terbaru dulu). */
-    public function tahunList(): array
+    public function tahunList(string $jenis = 'tahunan'): array
     {
+        if (!$this->db->tableExists(self::JENIS[$jenis][1])) {
+            return [];
+        }
         return array_map('intval', array_column(
-            $this->db->table('periode_tahunan')->select('tahun')->distinct()->where('tahun IS NOT NULL')->orderBy('tahun', 'DESC')->get()->getResultArray(),
+            $this->db->table(self::JENIS[$jenis][1])->select('tahun')->distinct()->where('tahun IS NOT NULL')->orderBy('tahun', 'DESC')->get()->getResultArray(),
             'tahun'
         ));
     }
@@ -248,6 +255,26 @@ class M_monitoring extends Model
     }
 
     /**
+     * Rekap Laporan Penyelenggaraan TI seluruh BPR untuk satu tahun.
+     * Formulir laporan belum tersedia: yang dimonitor adalah pembuatan periode (siap = periode sudah dibuat).
+     */
+    public function ti(int $tahun): array
+    {
+        $sections = [['name' => 'Periode laporan dibuat', 'short' => 'Periode']];
+        $rows = $this->buildRows('periode_ti', ['tahun' => $tahun], count($sections), static fn(array $b, array $p): array => [
+            [['st' => 'ok', 'note' => $p['kategori'] === 'K' ? 'Koreksi' : 'Rutin']],
+            [['Periode tahun ' . $tahun . ' dibuat ' . date('d/m/Y', strtotime((string) $p['created_at'])), 'ok'], ['Formulir laporan belum tersedia', 'skip']],
+            true,
+        ]);
+        return $rows + [
+            'sections' => $sections,
+            'detailHint' => 'Formulir Laporan Penyelenggaraan TI belum tersedia — monitoring menampilkan pembuatan periode',
+            'readyLabel' => 'Periode dibuat',
+            'generated' => date('Y-m-d H:i:s'),
+        ];
+    }
+
+    /**
      * Baris per BPR untuk jenis berbasis periode semester. $fn(bpr, periode) => [cells, detail, siap].
      * Periode terbaru (id terbesar; koreksi menggantikan rutin) per BPR.
      */
@@ -255,7 +282,7 @@ class M_monitoring extends Model
     {
         $bprs = $this->db->table('infobpr')->select('kodebpr, namabpr, sandibpr')->orderBy('kodebpr')->get()->getResultArray();
         $periodes = [];
-        foreach ($this->db->table($table)->where($where)->orderBy('id', 'ASC')->get()->getResultArray() as $p) {
+        foreach (!$this->db->tableExists($table) ? [] : $this->db->table($table)->where($where)->orderBy('id', 'ASC')->get()->getResultArray() as $p) {
             $periodes[$p['kodebpr']] = $p;
         }
         $out = [];
@@ -266,7 +293,7 @@ class M_monitoring extends Model
                 'kodebpr' => $b['kodebpr'],
                 'nama' => trim((string) $b['namabpr']) !== '' ? $b['namabpr'] : '(nama belum diisi)',
                 'sandi' => (string) $b['sandibpr'],
-                'periode' => $p ? ['id' => (int) $p['id'], 'label' => (string) ($p['jeniskoreksi'] ?? '0') !== '0' && (string) ($p['jeniskoreksi'] ?? '') !== '' ? 'Koreksi' : 'Rutin'] : null,
+                'periode' => $p ? ['id' => (int) $p['id'], 'label' => ($p['kategori'] ?? '') === 'K' || ((string) ($p['jeniskoreksi'] ?? '0') !== '0' && (string) ($p['jeniskoreksi'] ?? '') !== '') ? 'Koreksi' : 'Rutin'] : null,
                 'cells' => [], 'detail' => [], 'done' => 0, 'total' => $nCells,
             ];
             $ready = false;

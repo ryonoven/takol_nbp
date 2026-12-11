@@ -33,7 +33,7 @@ class Home extends BaseController
         $summary = $kodebpr !== ''
             ? cache()->remember($ck, self::CACHE_TTL, fn() => $this->summary($kodebpr))
             : $this->summary('');
-        if (!isset($summary['progressAll'])) {   // cache versi lama (sebelum progres semesteran/SAF)
+        if (!isset($summary['progressAll']['ti'])) {   // cache versi lama (sebelum progres semesteran/SAF)
             $summary = $this->summary($kodebpr);
             if ($kodebpr !== '') {
                 cache()->save($ck, $summary, self::CACHE_TTL);
@@ -69,9 +69,9 @@ class Home extends BaseController
 
         // Periode per jenis laporan: jumlah + periode terbaru
         $periodes = [];
-        foreach (['semesteran' => 'periode_semesteran', 'tahunan' => 'periode_tahunan', 'saf' => 'periode_saf'] as $key => $table) {
-            $hasSemester = $key !== 'tahunan';
-            $rows = $kodebpr !== '' ? $db->table($table)
+        foreach (['semesteran' => 'periode_semesteran', 'tahunan' => 'periode_tahunan', 'saf' => 'periode_saf', 'ti' => 'periode_ti'] as $key => $table) {
+            $hasSemester = !in_array($key, ['tahunan', 'ti'], true);
+            $rows = $kodebpr !== '' && $db->tableExists($table) ? $db->table($table)
                 ->select('id, tahun' . ($hasSemester ? ', semester' : ''))
                 ->where('kodebpr', $kodebpr)
                 ->orderBy('tahun', 'DESC')->orderBy($hasSemester ? 'semester' : 'id', 'DESC')
@@ -123,6 +123,11 @@ class Home extends BaseController
         }
 
         // Laporan SAF terbaru: aturan sama dengan halaman Pelaporan SAF
+        // Laporan Penyelenggaraan TI terbaru: formulir laporan belum tersedia (hanya periode)
+        $l = $periodes['ti']['latest'];
+        $all['ti'] = ['done' => 0, 'total' => 0, 'label' => $l ? 'Tahun ' . $l['tahun'] : null, 'pending' => [],
+            'note' => 'Periode sudah dibuat. Formulir laporan penyelenggaraan TI belum tersedia.'];
+
         $all['saf'] = ['done' => 0, 'total' => 0, 'label' => null, 'pending' => []];
         if (($l = $periodes['saf']['latest']) && ($p = $db->table('periode_saf')->where('id', (int) $l['id'])->get()->getRowArray())) {
             try {

@@ -4,10 +4,10 @@
  * Variabel: $jenis, $jenisList [jenis => judul], $key (periode), $list [key => label], $title, $qs,
  *           $mon ['sections' [{name, short}], 'bprs', 'summary', 'detailHint', 'generated']
  */
-$jenisIcon = ['tahunan' => 'fa-chart-line', 'semesteran' => 'fa-clipboard-check', 'saf' => 'fa-user-secret'];
+$jenisIcon = ['tahunan' => 'fa-chart-line', 'semesteran' => 'fa-clipboard-check', 'saf' => 'fa-user-secret', 'ti' => 'fa-laptop'];
 $stLabel = ['none' => 'Belum diisi', 'draft' => 'Draf (belum disetujui)', 'komut' => 'Disetujui Komisaris Utama', 'ok' => 'Selesai / disetujui', 'skip' => 'Tidak ada data (opsional)'];
 $stIcon = ['none' => 'fa-minus', 'draft' => 'fa-pen', 'komut' => 'fa-user-check', 'ok' => 'fa-check', 'skip' => 'fa-circle'];
-$rowLabel = ['noperiode' => ['Belum membuat periode', 'gray'], 'notstarted' => ['Belum mulai', 'red'], 'progress' => ['Dalam proses', 'amber'], 'ready' => ['Siap export', 'green']];
+$rowLabel = ['noperiode' => ['Belum membuat periode', 'gray'], 'notstarted' => ['Belum mulai', 'red'], 'progress' => ['Dalam proses', 'amber'], 'ready' => [$mon['readyLabel'] ?? 'Siap export', 'green']];
 $s = $mon['summary'];
 $counts = array_count_values(array_column($mon['bprs'], 'status'));
 ?>
@@ -25,7 +25,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
         <form class="mon-tools" method="get" action="<?= site_url('monitoring') ?>">
             <input type="hidden" name="jenis" value="<?= esc($jenis, 'attr') ?>">
             <label class="sr-only" for="monPeriode">Periode</label>
-            <select id="monPeriode" name="<?= $jenis === 'tahunan' ? 'tahun' : 'periode' ?>" class="pu-input" onchange="this.form.submit()">
+            <select id="monPeriode" name="<?= in_array($jenis, \App\Models\M_monitoring::TAHUNAN_JENIS, true) ? 'tahun' : 'periode' ?>" class="pu-input" onchange="this.form.submit()">
                 <?php foreach ($list ?: [$key => $key] as $k => $lbl): ?>
                     <option value="<?= esc((string) $k, 'attr') ?>" <?= (string) $k === $key ? 'selected' : '' ?>><?= esc($lbl) ?></option>
                 <?php endforeach; ?>
@@ -48,7 +48,7 @@ $counts = array_count_values(array_column($mon['bprs'], 'status'));
         <div class="mon-kpi"><span class="mon-kpi-val"><?= $s['total'] ?></span><span class="mon-kpi-lbl">Total BPR</span></div>
         <div class="mon-kpi"><span class="mon-kpi-val"><?= $s['withPeriode'] ?></span><span class="mon-kpi-lbl">Sudah membuat periode</span></div>
         <div class="mon-kpi"><span class="mon-kpi-val"><?= $s['started'] ?></span><span class="mon-kpi-lbl">Sudah mulai mengisi</span></div>
-        <div class="mon-kpi ok"><span class="mon-kpi-val"><?= $s['ready'] ?></span><span class="mon-kpi-lbl">Siap export</span></div>
+        <div class="mon-kpi ok"><span class="mon-kpi-val"><?= $s['ready'] ?></span><span class="mon-kpi-lbl"><?= esc($mon['readyLabel'] ?? 'Siap export') ?></span></div>
         <div class="mon-kpi">
             <span class="mon-kpi-val"><?= $s['avg'] ?>%</span><span class="mon-kpi-lbl">Rata-rata progres</span>
             <span class="mon-bar"><span style="width:<?= $s['avg'] ?>%"></span></span>

@@ -12,10 +12,6 @@ use CodeIgniter\Controller;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
-/**
- * Ringkasan Pelaporan Strategi Anti Fraud (SAF) + export ZIP (TXT penerapan SAF + PDF).
- * Halaman ini hanya membaca (tidak ada INSERT saat dibuka); status laporan PDF memakai cache model.
- */
 class Showsaf extends Controller
 {
     protected M_periodesaf $periodeModel;
