@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\MaturitasSiber;
 use App\Models\M_infobpr;
 use App\Models\M_komentar;
 use App\Models\M_showtahunan;
@@ -33,7 +34,7 @@ class Home extends BaseController
         $summary = $kodebpr !== ''
             ? cache()->remember($ck, self::CACHE_TTL, fn() => $this->summary($kodebpr))
             : $this->summary('');
-        if (!isset($summary['progressAll']['ti'])) {   // cache versi lama (sebelum progres semesteran/SAF)
+        if (($summary['progressAll']['ti']['ms'] ?? 0) !== 4) {   // cache versi lama (sebelum progres Penilaian Maturitas Siber)
             $summary = $this->summary($kodebpr);
             if ($kodebpr !== '') {
                 cache()->save($ck, $summary, self::CACHE_TTL);
@@ -123,10 +124,30 @@ class Home extends BaseController
         }
 
         // Laporan SAF terbaru: aturan sama dengan halaman Pelaporan SAF
-        // Laporan Penyelenggaraan TI terbaru: formulir laporan belum tersedia (hanya periode)
+        // Laporan TI terbaru: Penilaian Maturitas Keamanan Siber — tiap domain lengkap & disetujui Direktur Utama
         $l = $periodes['ti']['latest'];
-        $all['ti'] = ['done' => 0, 'total' => 0, 'label' => $l ? 'Tahun ' . $l['tahun'] : null, 'pending' => [],
-            'note' => 'Periode sudah dibuat. Formulir laporan penyelenggaraan TI belum tersedia.'];
+        $all['ti'] = ['done' => 0, 'total' => 0, 'label' => $l ? 'Tahun ' . $l['tahun'] : null, 'pending' => [], 'ms' => 4,
+            'note' => 'penilaian maturitas belum dapat dihitung.'];
+        if ($l && MaturitasSiber::data()['error'] === '' && MaturitasSiber::tablesReady()) {
+            try {
+                $st = MaturitasSiber::status($kodebpr, (int) $l['id']);
+                $pending = [];
+                foreach ($st['domains'] as $d) {
+                    if (!$d['approved']) {
+                        $pending[] = 'Domain ' . $d['no'] . ' ' . $d['name'] . ($d['complete'] ? ' — menunggu persetujuan Direktur Utama' : ' (' . $d['rated'] . '/' . $d['total'] . ' dinilai)');
+                    }
+                }
+                if (!MaturitasSiber::ttdReady(MaturitasSiber::ttd($kodebpr, (int) $l['id']))) {
+                    $pending[] = 'Lembar persetujuan & penandatanganan';
+                }
+                $total = count($st['domains']) + 1;
+                $all['ti'] = ['done' => $total - count($pending), 'total' => $total, 'pending' => $pending, 'label' => 'Tahun ' . $l['tahun'], 'ms' => 4,
+                    'lead' => 'Penilaian Maturitas Keamanan Siber belum lengkap / belum disetujui:',
+                    'doneText' => 'Seluruh domain disetujui Direktur Utama dan lembar persetujuan lengkap (peringkat komposit ' . $st['peringkat'] . ').'];
+            } catch (\Throwable $e) {
+                log_message('error', 'Home TI: ' . $e->getMessage());
+            }
+        }
 
         $all['saf'] = ['done' => 0, 'total' => 0, 'label' => null, 'pending' => []];
         if (($l = $periodes['saf']['latest']) && ($p = $db->table('periode_saf')->where('id', (int) $l['id'])->get()->getRowArray())) {

@@ -29,7 +29,7 @@ class M_monitoring extends Model
         'tahunan' => ['Laporan Tahunan', 'periode_tahunan'],
         'semesteran' => ['Laporan Semesteran', 'periode_semesteran'],
         'saf' => ['Laporan SAF (Semesteran)', 'periode_saf'],
-        'ti' => ['Laporan Penyelenggaraan TI', 'periode_ti'],
+        'ti' => ['Laporan IT · Maturitas Keamanan Siber', 'periode_ti'],
     ];
 
     /** Jenis dengan periode per tahun (selain itu per semester). */
@@ -255,21 +255,38 @@ class M_monitoring extends Model
     }
 
     /**
-     * Rekap Laporan Penyelenggaraan TI seluruh BPR untuk satu tahun.
-     * Formulir laporan belum tersedia: yang dimonitor adalah pembuatan periode (siap = periode sudah dibuat).
+     * Rekap Laporan TI seluruh BPR untuk satu tahun: Penilaian Maturitas Keamanan Siber
+     * (kolom per domain: ok = disetujui Direktur Utama, draft = sedang diisi / menunggu persetujuan). Siap = seluruh domain disetujui.
      */
     public function ti(int $tahun): array
     {
-        $sections = [['name' => 'Periode laporan dibuat', 'short' => 'Periode']];
-        $rows = $this->buildRows('periode_ti', ['tahun' => $tahun], count($sections), static fn(array $b, array $p): array => [
-            [['st' => 'ok', 'note' => $p['kategori'] === 'K' ? 'Koreksi' : 'Rutin']],
-            [['Periode tahun ' . $tahun . ' dibuat ' . date('d/m/Y', strtotime((string) $p['created_at'])), 'ok'], ['Formulir laporan belum tersedia', 'skip']],
-            true,
-        ]);
+        $ms = \App\Libraries\MaturitasSiber::class;
+        $data = $ms::data();
+        $ok = $data['error'] === '' && $ms::tablesReady();
+        $sections = [];
+        foreach ($data['domains'] as $d) {
+            $sections[] = ['name' => 'Domain ' . $d['no'] . ' · ' . $d['name'], 'short' => $d['name']];
+        }
+        $rows = $this->buildRows('periode_ti', ['tahun' => $tahun], count($sections), static function (array $b, array $p) use ($ms, $ok, $sections): array {
+            if (!$ok) {
+                return [array_fill(0, count($sections), ['st' => 'none', 'note' => '']), [['Penilaian maturitas belum tersedia', 'none']], false];
+            }
+            $st = $ms::status($b['kodebpr'], (int) $p['id']);
+            $cells = $detail = [];
+            foreach ($st['domains'] as $d) {
+                $cst = $d['approved'] ? 'ok' : ($d['rated'] ? 'draft' : 'none');
+                $cells[] = ['st' => $cst, 'note' => $d['approved'] ? '' : ($d['complete'] ? 'Dirut' : $d['rated'] . '/' . $d['total'])];
+                $detail[] = ['Domain ' . $d['no'] . ' ' . $d['name'] . ' · ' . $d['rated'] . '/' . $d['total'] . ' dinilai'
+                    . ($d['peringkat'] ? ' · peringkat ' . $d['peringkat'] : '')
+                    . ($d['approved'] ? ' · disetujui Direktur Utama' : ($d['complete'] ? ' · menunggu persetujuan Direktur Utama' : '')), $cst];
+            }
+            $detail[] = ['Nilai komposit ' . ($st['komposit'] === null ? '– (belum lengkap)' : number_format($st['komposit'], 2, ',', '.') . ' · peringkat ' . $st['peringkat']), $st['complete'] ? 'ok' : 'none'];
+            return [$cells, $detail, $st['dirut']];
+        });
         return $rows + [
             'sections' => $sections,
-            'detailHint' => 'Formulir Laporan Penyelenggaraan TI belum tersedia — monitoring menampilkan pembuatan periode',
-            'readyLabel' => 'Periode dibuat',
+            'detailHint' => 'Penilaian Maturitas Keamanan Siber · kolom domain hijau = disetujui Direktur Utama · klik baris untuk rincian',
+            'readyLabel' => 'Disetujui',
             'generated' => date('Y-m-d H:i:s'),
         ];
     }

@@ -9,18 +9,11 @@ class M_infobpr extends Model
     protected $primaryKey = 'id';
     protected $allowedFields = ['logo', 'namabpr', 'kodebpr', 'alamat', 'nomor', 'sandibpr', 'jenis', 'kodejenis', 'kategori', 'email', 'webbpr', 'peringkatkomposit', 'penjelasankomposit', 'tanpa_cabang', 'tanpa_kas'];
 
-    /** Isian Informasi BPR yang dihitung untuk kelengkapan profil: kolom => label. */
     public const PROFIL_FIELDS = [
         'logo' => 'Logo', 'namabpr' => 'Nama BPR', 'alamat' => 'Alamat', 'nomor' => 'Telepon', 'sandibpr' => 'Sandi BPR',
         'jenis' => 'Jenis lembaga', 'kategori' => 'Kategori BPR', 'email' => 'Email', 'webbpr' => 'Website',
     ];
 
-    /**
-     * Kelengkapan profil BPR (sumber tunggal untuk Home & halaman Informasi BPR).
-     * Dihitung dari PROFIL_FIELDS + Jaringan Kantor (Kantor Cabang, Kantor Kas: terisi atau ditandai "tidak memiliki").
-     * @return array{pct:int, done:int, total:int, missing:string[], kantor:string[]}
-     *         missing = isian infobpr yang kosong; kantor = bagian Jaringan Kantor yang belum lengkap
-     */
     public static function completeness(?array $bpr, string $kodebpr): array
     {
         $bpr = $bpr ?? [];

@@ -13,7 +13,7 @@ $groups = [
     ),
     'periodesemesteran' => ['periodesemesteran', 'showsemesteran'],
     'periodesaf' => ['periodesaf', 'showsaf', 'laporanpdfsaf'],
-    'periodeti' => ['periodeti', 'showti'],
+    'periodeti' => ['periodeti', 'showti', 'maturitassiber'],
 ];
 $isActive = static function (string $key) use ($seg, $groups): bool {
     $key = strtolower($key);
@@ -26,6 +26,7 @@ $menu = [
     ]],
     ['heading' => 'Admin', 'admin' => true, 'items' => [
         ['monitoring', 'fa-chart-pie', 'Monitoring Pelaporan'],
+        ['Maturitassiberadmin', 'fa-shield-alt', 'Kertas Kerja Maturitas Siber'],
         ['admin', 'fa-users', 'Daftar User'],
     ]],
     ['heading' => 'Pelaporan', 'items' => [

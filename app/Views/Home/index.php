@@ -45,8 +45,8 @@ $reports = [
     ],
     [
         'key' => 'ti', 'semester' => false, 'color' => 'purple', 'icon' => 'fa-laptop',
-        'title' => 'Laporan Penyelenggaraan TI', 'url' => base_url('Periodeti'),
-        'items' => ['Penyelenggaraan Teknologi Informasi oleh BPR dan BPRS', 'Pelaporan per tahun'],
+        'title' => 'Laporan Penilaian Maturitas Keamanan Siber', 'url' => base_url('Periodeti'),
+        'items' => ['Laporan Penilaian Maturitas Keamanan Siber', 'Pelaporan per tahun'],
     ],
 ];
 

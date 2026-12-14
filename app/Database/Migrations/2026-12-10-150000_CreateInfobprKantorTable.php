@@ -8,7 +8,7 @@ use CodeIgniter\Database\Migration;
 class CreateInfobprKantorTable extends Migration
 {
     public function up()
-    {
+    {                                                                                                     
         $this->forge->addField([
             'id' => ['type' => 'INT', 'unsigned' => true, 'auto_increment' => true],
             'kodebpr' => ['type' => 'VARCHAR', 'constraint' => 10],
