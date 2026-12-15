@@ -136,7 +136,7 @@ class Maturitassiber extends Controller
         return $this->in('direksi', 'admin');
     }
 
-    /** Periode TI tahun sebelumnya milik BPR user (terbaru). */
+    /** Periode TI tahun sebelumnya milik BPR user. */
     private function prevPeriode(): ?array
     {
         return db_connect()->table('periode_ti')->select('id, tahun')
@@ -317,10 +317,6 @@ class Maturitassiber extends Controller
         return $this->json(200, ['ok' => true, 'reload' => true, 'message' => 'Persetujuan domain ' . $dm['name'] . ' dibatalkan.']);
     }
 
-    /**
-     * Simpan Lembar Persetujuan & Penandatanganan (PE/Admin): tempat, tanggal, penandatangan (nama[] + jabatan[]).
-     * Boleh disimpan sebagian; PDF tersedia setelah lembar lengkap dan seluruh domain disetujui.
-     */
     public function saveTtd()
     {
         if ($r = $this->guardPost()) {

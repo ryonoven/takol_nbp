@@ -27,17 +27,12 @@ class M_perkembanganpasar extends Model
     public const REQUIRED = ['perkembangan'];
 
     /** Upload PDF Laporan Perkembangan. Nama file disimpan di kolom varchar(50). */
-    public const PDF_MAX_KB = 5120;   // 5 MB
+    public const PDF_MAX_KB = 5120;
     public const PDF_DIR    = 'uploads/perkembanganpasar/'; // relatif terhadap WRITEPATH
 
     private const COLUMNS = 'id, user_id, kodebpr, periode_id, perkembangan, perkembanganpdf, '
         . 'is_approved, approved_by, approved_at';
 
-    /**
-     * Nilai default kolom NOT NULL tanpa default di tabel.
-     * Approval Direktur Utama memakai is_approved / approved_by / approved_at.
-     * approved_by NOT NULL -> pakai 0 (bukan null) saat belum / batal approve.
-     */
     public const INSERT_DEFAULTS = [
         'perkembangan' => '',
         'perkembanganpdf' => '',

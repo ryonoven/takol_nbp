@@ -348,8 +348,6 @@ class Kerjasamabpr extends Controller
             : $this->json(500, ['ok' => false, 'message' => 'Gagal memproses approval.']);
     }
 
-    // ------------------------------------------------------------------ TXT (APOLO)
-
     private static function txtClean($text): string
     {
         $text = str_replace(["\r", "\n", "\t", '|'], ' ', (string) $text);

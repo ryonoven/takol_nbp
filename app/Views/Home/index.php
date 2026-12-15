@@ -7,7 +7,7 @@ $jenisMeta = [
     'semesteran' => ['Semesteran', 'fa-clipboard-check', '#10b981', base_url('Periodesemesteran'), 'periode semesteran'],
     'tahunan' => ['Tahunan', 'fa-chart-line', '#3b82f6', base_url('periodetahunan'), 'periode tahunan'],
     'saf' => ['SAF', 'fa-user-secret', '#ef4444', base_url('Periodesaf'), 'periode SAF'],
-    'ti' => ['IT', 'fa-laptop', '#8b5cf6', base_url('Periodeti'), 'periode Laporan IT'],
+    'ti' => ['Maturitas Siber', 'fa-laptop', '#8b5cf6', base_url('Periodeti'), 'periode Laporan'],
 ];
 $pa = $progressAll ?? ['tahunan' => $p + ['label' => null]];
 $pctOf = static fn(array $x) => $x['total'] ? (int) round($x['done'] / $x['total'] * 100) : 0;
@@ -142,7 +142,7 @@ $ring = static function (int $pct, string $color): string {
                 <div>
                     <div class="db-stat-val"><span data-count="<?= (int) $totalPeriode ?>">0</span></div>
                     <div class="db-stat-lbl">Periode Pelaporan</div>
-                    <div class="db-stat-sub"><?= (int) $periodes['semesteran']['count'] ?> semester · <?= (int) $periodes['tahunan']['count'] ?> tahunan · <?= (int) $periodes['saf']['count'] ?> SAF · <?= (int) ($periodes['ti']['count'] ?? 0) ?> IT</div>
+                    <div class="db-stat-sub"><?= (int) $periodes['semesteran']['count'] ?> semester · <?= (int) $periodes['tahunan']['count'] ?> tahunan · <?= (int) $periodes['saf']['count'] ?> SAF · <?= (int) ($periodes['ti']['count'] ?? 0) ?> Maturitas Siber</div>
                 </div>
             </div>
         </div>

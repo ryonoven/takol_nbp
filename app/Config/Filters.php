@@ -21,6 +21,7 @@ class Filters extends BaseConfig
         'role' => \Myth\Auth\Filters\RoleFilter::class,
         'permission' => \Myth\Auth\Filters\PermissionFilter::class,
         'kodebpr' => \App\Filters\KodebprFilter::class,
+        'security' => \App\Filters\SecurityFilter::class,
         // 'nav' => \App\Filters\NavFilter::class,
         // 'guard' => \App\Filters\GuardFilter::class
     ];
@@ -29,6 +30,7 @@ class Filters extends BaseConfig
         'before' => [
             // 'honeypot',
             // 'csrf',
+            'security',   // blokir IP, batas login gagal, aktivitas sesi (sebelum filter login)
             'login'
             // 'invalidchars',
         ],

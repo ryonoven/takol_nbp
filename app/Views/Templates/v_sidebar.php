@@ -26,6 +26,7 @@ $menu = [
     ]],
     ['heading' => 'Admin', 'admin' => true, 'items' => [
         ['monitoring', 'fa-chart-pie', 'Monitoring Pelaporan'],
+        ['Keamanan', 'fa-user-shield', 'Keamanan Website'],
         ['Maturitassiberadmin', 'fa-shield-alt', 'Kertas Kerja Maturitas Siber'],
         ['admin', 'fa-users', 'Daftar User'],
     ]],
@@ -34,7 +35,7 @@ $menu = [
         ['Periodesemesteran', 'fa-clipboard-check', 'Laporan Semesteran'],
         ['Periodetahunan', 'fa-chart-line', 'Laporan Tahunan'],
         ['Periodesaf', 'fa-user-secret', 'Laporan SAF'],
-        ['Periodeti', 'fa-laptop', 'Laporan IT'],
+        ['Periodeti', 'fa-laptop', 'Laporan Maturitas Siber'],
     ]],
 ];
 $isAdmin = in_groups('admin');
