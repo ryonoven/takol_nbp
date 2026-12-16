@@ -60,7 +60,7 @@ class Kebijaksanaanmanathn extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -169,7 +169,7 @@ class Kebijaksanaanmanathn extends Controller
         return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file));
     }
 
-    // ------------------------------------------------------------------ halaman
+    // halaman
 
     public function index()
     {
@@ -321,7 +321,7 @@ class Kebijaksanaanmanathn extends Controller
         return $this->json(200, ['ok' => true, 'message' => $wasReset ? 'Data berhasil disimpan. Status approval direset.' : 'Data berhasil disimpan.']);
     }
 
-    // ------------------------------------------------------------------ PDF
+    // PDF
 
     /**
      * Lihat PDF:
@@ -381,7 +381,7 @@ class Kebijaksanaanmanathn extends Controller
             ->setBody($body);
     }
 
-    // ------------------------------------------------------------------ approval
+    // approval
 
     public function approve()
     {
@@ -392,7 +392,7 @@ class Kebijaksanaanmanathn extends Controller
             return $this->json(401, ['ok' => false, 'message' => 'Sesi berakhir. Silakan login kembali.']);
         }
 
-        $act = (string) $this->request->getPost('act');    // approve | cancel
+        $act = (string) $this->request->getPost('act');
         if (!in_array($act, ['approve', 'cancel'], true)) {
             return $this->json(422, ['ok' => false, 'message' => 'Permintaan tidak valid.']);
         }

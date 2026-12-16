@@ -117,15 +117,23 @@ $myCards = $canApproveDireksi ? $cards : [];
                                 </div>
                                 <div class="row">
                                     <?php foreach ($direksiFields as $f => [$label, $maxLen]):
-                                        $isAddr = str_starts_with($f, 'alamat'); ?>
+                                        $isAddr = str_starts_with($f, 'alamat');
+                                        $auto = $f === 'alamatkantor';   // otomatis dari Informasi BPR ?>
                                         <div class="<?= $isAddr ? 'col-md-12' : 'col-md-4' ?>">
                                             <div class="form-group" data-f="d_<?= $f ?>.<?= $i ?>" data-field="<?= $f ?>">
                                                 <label class="font-weight-bold"><?= esc($label) ?>
                                                     <?php if (!$hasPdf): ?><span class="text-danger">*</span><?php endif; ?>
                                                 </label>
+                                                <?php if ($auto): ?>
+                                                    <input type="text" class="form-control" value="<?= esc((string) ($d[$f] ?? '')) ?>"
+                                                        placeholder="Alamat BPR belum diisi" aria-label="<?= esc($label) ?>" readonly data-auto>
+                                                    <small class="text-muted"><i class="fas fa-lock"></i> Otomatis dari Alamat BPR di
+                                                        <a href="<?= base_url('infobpr') ?>">Informasi BPR</a>.</small>
+                                                <?php else: ?>
                                                 <input type="<?= $f === 'telepon' ? 'tel' : 'text' ?>" class="form-control"
                                                     name="d_<?= $f ?>[]" maxlength="<?= (int) $maxLen ?>"
                                                     value="<?= esc((string) ($d[$f] ?? '')) ?>" <?= $dis ?>>
+                                                <?php endif; ?>
                                                 <div class="rb-msg" data-msg="d_<?= $f ?>.<?= $i ?>"></div>
                                             </div>
                                         </div>
@@ -486,7 +494,8 @@ $myCards = $canApproveDireksi ? $cards : [];
         outline: none
     }
 
-    .card-body .form-control:disabled {
+    .card-body .form-control:disabled,
+    .card-body .form-control[readonly] {
         background: var(--gray-50);
         color: #334155
     }
@@ -636,7 +645,7 @@ $myCards = $canApproveDireksi ? $cards : [];
                     });
             }
 
-            // ---- counter karakter (satu listener delegasi untuk semua field)
+            // counter karakter (satu listener delegasi untuk semua field)
             function count(el) {
                 var max = +el.dataset.max, len = el.value.length;
                 var c = form.querySelector('[data-cnt="' + el.name + '"]');
@@ -656,7 +665,7 @@ $myCards = $canApproveDireksi ? $cards : [];
                 form.querySelectorAll('[data-msg]').forEach(function (n) { n.textContent = ''; });
             }
 
-            // ---- daftar direksi: tambah / hapus, nomor & kunci error mengikuti urutan di layar
+            // daftar direksi: tambah / hapus, nomor & kunci error mengikuti urutan di layar
             var list = document.getElementById('direksiList');
             var tpl = document.getElementById('direksiTpl');
             var btnAdd = document.getElementById('btnAddDireksi');
@@ -691,7 +700,7 @@ $myCards = $canApproveDireksi ? $cards : [];
                 var rm = e.target.closest('[data-remove]');
                 if (!rm) return;
                 var block = rm.closest('[data-direksi]');
-                var hasData = Array.prototype.some.call(block.querySelectorAll('input'), function (i) { return i.value.trim() !== ''; });
+                var hasData = Array.prototype.some.call(block.querySelectorAll('input:not([data-auto])'), function (i) { return i.value.trim() !== ''; });
                 if (hasData && !confirm('Hapus data direksi ini?')) return;
                 block.remove();
                 renumber();
@@ -742,7 +751,7 @@ $myCards = $canApproveDireksi ? $cards : [];
                 }).then(function () { btn.innerHTML = ori; btn.disabled = false; });
             });
 
-            // ---- approval Direktur
+            // approval Direktur
             document.querySelectorAll('.rb-act').forEach(function (b) {
                 b.addEventListener('click', function () {
                     var cancel = b.dataset.act === 'cancel';

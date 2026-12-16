@@ -4,7 +4,7 @@ namespace App\Database\Migrations;
 
 use CodeIgniter\Database\Migration;
 
-/** Panel Keamanan Admin (lihat App\Libraries\Keamanan). Hosting: sql_keamanan_hostinger.sql */
+/** Panel Keamanan Admin. Hosting: sql_keamanan_hostinger.sql */
 class CreateKeamananTables extends Migration
 {
     public function up()

@@ -41,7 +41,7 @@ $approved = $approval['approved'];
         </div>
 
         <?php if ($canEdit): ?>
-            <!-- ===== Form tambah / ubah ===== -->
+            <!-- Form tambah / ubah -->
             <div class="card shadow mb-4">
                 <div class="card-header py-3" style="background: var(--grad);">
                     <h5 class="m-0 font-weight-bold text-white" id="formTitle">
@@ -110,7 +110,7 @@ $approved = $approval['approved'];
             </div>
         <?php endif; ?>
 
-        <!-- ===== Daftar ===== -->
+        <!-- Daftar -->
         <div class="card shadow mb-4">
             <div class="card-header py-3 d-flex justify-content-between align-items-center" style="background: var(--grad);">
                 <h5 class="m-0 font-weight-bold text-white">
@@ -173,7 +173,7 @@ $approved = $approval['approved'];
         </div>
 
         <?php if ($rows): ?>
-            <!-- ===== Keterangan (footer F01) ===== -->
+            <!-- Keterangan (footer F01)-->
             <div class="card shadow mb-4">
                 <div class="card-header py-3" style="background: var(--grad);">
                     <h5 class="m-0 font-weight-bold text-white"><i class="fas fa-sticky-note"></i> Keterangan</h5>
@@ -333,7 +333,7 @@ $approved = $approval['approved'];
 
             function reloadSoon() { setTimeout(function () { location.reload(); }, 700); }
 
-            // ---- approval
+            // approval
             document.querySelectorAll('.rb-act').forEach(function (b) {
                 b.addEventListener('click', function () {
                     var cancel = b.dataset.act === 'cancel';
@@ -348,7 +348,7 @@ $approved = $approval['approved'];
                 });
             });
 
-            // ---- counter karakter (semua textarea ber-data-max di halaman)
+            // counter karakter (semua textarea ber-data-max di halaman)
             function count(el) {
                 var max = +el.dataset.max, len = el.value.length;
                 var c = document.querySelector('[data-cnt="' + el.name + '"]');
@@ -385,7 +385,7 @@ $approved = $approval['approved'];
                 }).then(function () { btn.innerHTML = ori; btn.disabled = false; });
             }
 
-            // ---- keterangan (footer)
+            // keterangan (footer)
             var ketForm = document.getElementById('ketForm');
             var ketBtn = document.getElementById('ketSave');
             if (ketForm && ketBtn) {
@@ -412,7 +412,7 @@ $approved = $approval['approved'];
             }
             btnCancel.addEventListener('click', resetForm);
 
-            // ---- ubah: isi form dari baris
+            // ubah: isi form dari baris
             document.querySelectorAll('.bu-edit').forEach(function (b) {
                 b.addEventListener('click', function () {
                     var r = JSON.parse(b.dataset.row);
@@ -427,7 +427,7 @@ $approved = $approval['approved'];
                 });
             });
 
-            // ---- hapus
+            // hapus
             document.querySelectorAll('.bu-del').forEach(function (b) {
                 b.addEventListener('click', function () {
                     if (!confirm('Hapus data ini?')) return;
@@ -441,7 +441,7 @@ $approved = $approval['approved'];
                 });
             });
 
-            // ---- simpan produk
+            // simpan produk
             form.addEventListener('submit', function (e) {
                 e.preventDefault();
                 submitForm(form, base + '/save', document.getElementById('rbSave'));

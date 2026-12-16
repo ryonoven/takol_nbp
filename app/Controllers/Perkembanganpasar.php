@@ -166,7 +166,7 @@ class Perkembanganpasar extends Controller
         return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file));
     }
 
-    // ------------------------------------------------------------------ halaman
+    // halaman
 
     public function index()
     {
@@ -224,7 +224,7 @@ class Perkembanganpasar extends Controller
         $errors = [];
         $post = $this->request->getPost();
 
-        // ---- PDF Laporan Perkembangan (opsional)
+        // PDF Laporan Perkembangan (opsional)
         $file = $this->request->getFile('perkembanganpdf');
         $hasUpload = $file && $file->getError() !== UPLOAD_ERR_NO_FILE;
         $removePdf = !$hasUpload && $oldPdfPath && (string) ($post['hapus_pdf'] ?? '') === '1';
@@ -243,7 +243,7 @@ class Perkembanganpasar extends Controller
         // Setelah disimpan, apakah masih ada PDF upload? Jika tidak, teks wajib (PDF akan di-generate).
         $willHavePdf = $hasUpload || ($oldPdfPath && !$removePdf);
 
-        // ---- teks
+        // teks
         foreach (M_perkembanganpasar::MAX as $field => $max) {
             $v = trim((string) ($post[$field] ?? ''));
             if ($v === '' && !$willHavePdf && in_array($field, M_perkembanganpasar::REQUIRED, true)) {
@@ -273,7 +273,7 @@ class Perkembanganpasar extends Controller
             $data += M_perkembanganpasar::resetApprovalData();
         }
 
-        // ---- simpan PDF baru (nama pendek, kolom varchar(50))
+        // simpan PDF baru (nama pendek, kolom varchar(50))
         $dir = self::pdfDir($periode['kodebpr']);
         $newPdf = null;
         if ($hasUpload) {
@@ -318,7 +318,7 @@ class Perkembanganpasar extends Controller
         return $this->json(200, ['ok' => true, 'message' => $wasReset ? 'Data berhasil disimpan. Status approval direset.' : 'Data berhasil disimpan.']);
     }
 
-    // ------------------------------------------------------------------ PDF
+    // PDF
 
     /**
      * Lihat PDF:
@@ -378,7 +378,7 @@ class Perkembanganpasar extends Controller
             ->setBody($body);
     }
 
-    // ------------------------------------------------------------------ approval
+    // approval
 
     public function approve()
     {
@@ -389,7 +389,7 @@ class Perkembanganpasar extends Controller
             return $this->json(401, ['ok' => false, 'message' => 'Sesi berakhir. Silakan login kembali.']);
         }
 
-        $act = (string) $this->request->getPost('act');    // approve | cancel
+        $act = (string) $this->request->getPost('act');
         if (!in_array($act, ['approve', 'cancel'], true)) {
             return $this->json(422, ['ok' => false, 'message' => 'Permintaan tidak valid.']);
         }

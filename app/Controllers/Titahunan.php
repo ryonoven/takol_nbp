@@ -60,7 +60,7 @@ class Titahunan extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -169,7 +169,7 @@ class Titahunan extends Controller
         return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file));
     }
 
-    // ------------------------------------------------------------------ halaman
+    // halaman
 
     public function index()
     {
@@ -227,7 +227,7 @@ class Titahunan extends Controller
         $errors = [];
         $post = $this->request->getPost();
 
-        // ---- PDF Penjelasan (opsional)
+        // PDF Penjelasan (opsional)
         $file = $this->request->getFile('penjelasantipdf');
         $hasUpload = $file && $file->getError() !== UPLOAD_ERR_NO_FILE;
         $removePdf = !$hasUpload && $oldPdfPath && (string) ($post['hapus_pdf'] ?? '') === '1';
@@ -246,7 +246,7 @@ class Titahunan extends Controller
         // Setelah disimpan, apakah masih ada PDF upload? Jika tidak, teks wajib (PDF akan di-generate).
         $willHavePdf = $hasUpload || ($oldPdfPath && !$removePdf);
 
-        // ---- teks
+        // teks
         foreach (M_titahunan::MAX as $field => $max) {
             $v = trim((string) ($post[$field] ?? ''));
             if ($v === '' && !$willHavePdf && in_array($field, M_titahunan::REQUIRED, true)) {
@@ -276,7 +276,7 @@ class Titahunan extends Controller
             $data += M_titahunan::resetApprovalData();
         }
 
-        // ---- simpan PDF baru (nama pendek, kolom varchar(50))
+        // simpan PDF baru (nama pendek, kolom varchar(50))
         $dir = self::pdfDir($periode['kodebpr']);
         $newPdf = null;
         if ($hasUpload) {
@@ -321,7 +321,7 @@ class Titahunan extends Controller
         return $this->json(200, ['ok' => true, 'message' => $wasReset ? 'Data berhasil disimpan. Status approval direset.' : 'Data berhasil disimpan.']);
     }
 
-    // ------------------------------------------------------------------ PDF
+    // PDF
 
     /**
      * Lihat PDF:
@@ -381,7 +381,7 @@ class Titahunan extends Controller
             ->setBody($body);
     }
 
-    // ------------------------------------------------------------------ approval
+    // approval
 
     public function approve()
     {
@@ -396,6 +396,7 @@ class Titahunan extends Controller
         if (!in_array($act, ['approve', 'cancel'], true)) {
             return $this->json(422, ['ok' => false, 'message' => 'Permintaan tidak valid.']);
         }
+        
         if (!$this->canApprove()) {
             return $this->json(403, ['ok' => false, 'message' => 'Anda tidak memiliki akses untuk approval ini.']);
         }

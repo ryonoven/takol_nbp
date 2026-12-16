@@ -43,7 +43,7 @@ class Maturitassiber extends Controller
         }
     }
 
-    // ───────────────────────── helper ─────────────────────────
+    // helper
 
     private function in(string ...$g): bool
     {
@@ -405,7 +405,7 @@ class Maturitassiber extends Controller
         return $this->json(200, ['ok' => true, 'reload' => true, 'message' => count($src) . " penilaian disalin dari Tahun {$tahunB}. Persetujuan perlu diberikan ulang."]);
     }
 
-    // ───────────────────────── komentar ─────────────────────────
+    // komentar
 
     public function komentar()
     {

@@ -53,7 +53,7 @@ class Kegiatanpengembangan extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -139,7 +139,7 @@ class Kegiatanpengembangan extends Controller
         return $was;
     }
 
-    // ------------------------------------------------------------------ halaman
+    // halaman
 
     public function index()
     {
@@ -312,7 +312,7 @@ class Kegiatanpengembangan extends Controller
             : $this->json(500, ['ok' => false, 'message' => 'Data gagal dihapus.']);
     }
 
-    // ------------------------------------------------------------------ approval
+    // approval
 
     public function approve()
     {
@@ -354,7 +354,7 @@ class Kegiatanpengembangan extends Controller
             : $this->json(500, ['ok' => false, 'message' => 'Gagal memproses approval.']);
     }
 
-    // ------------------------------------------------------------------ TXT (APOLO)
+    // TXT (APOLO)
 
     private static function txtClean($text): string
     {
@@ -419,7 +419,7 @@ class Kegiatanpengembangan extends Controller
             ->setBody($output);
     }
 
-    // ------------------------------------------------------------------ PDF
+    // PDF
 
     public function pdf()
     {

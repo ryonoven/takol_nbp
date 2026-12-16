@@ -246,10 +246,6 @@ class M_laporanberkelanjutan extends M_tahunansingle
         ],
     ];
 
-    /**
-     * Isian Tata Kelola (pengantar, ketua, anggota, tugas). Bila bagian 5 belum pernah disimpan -> bawaan TK_DEFAULT.
-     * @return array{tk_pengantar:string, tk_ketua:string, tk_anggota:string[], tk_tugas:string[], default:bool}
-     */
     public static function tataKelola(?array $row, string $namabpr): array
     {
         $saved = $row && ($row['tk_anggota'] ?? null) !== null;

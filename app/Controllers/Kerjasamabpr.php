@@ -53,7 +53,7 @@ class Kerjasamabpr extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -411,7 +411,7 @@ class Kerjasamabpr extends Controller
             ->setBody($output);
     }
 
-    // ------------------------------------------------------------------ PDF
+    // PDF
 
     public function pdf()
     {

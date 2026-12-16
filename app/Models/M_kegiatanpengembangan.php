@@ -23,10 +23,6 @@ class M_kegiatanpengembangan extends Model
         'is_approved', 'approved_by', 'approved_at',
     ];
 
-    /**
-     * !!! BELUM ADA SPESIFIKASI FORM — kode form, kode komponen, dan urutan kolom D01
-     * (lihat Kegiatanpengembangan::exporttxt) adalah perkiraan. SESUAIKAN dengan Detail Form OJK.
-     */
     public const FORM_CODE     = 'A05072';
     public const KODE_KOMPONEN = '05003';
 

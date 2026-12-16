@@ -1,18 +1,11 @@
 <?php
-/**
- * Periode Laporan Tahunan.
- * Variabel: $periodes, $current_periode, $tahunMin, $tahunMax, $nomorsuratMax
- */
+
 $errors = session('errors') ?? [];
-$editId = (int) (session('edit_id') ?? 0);       // edit gagal validasi -> buka kembali modal edit
+$editId = (int) (session('edit_id') ?? 0);
 $hasOld = (bool) old('action');
 $oldFor = static fn(string $action, string $key, $default = '') => $hasOld && old('action') === $action ? old($key) : $default;
 $rupiah = static fn($n) => (string) $n !== '' && (float) $n > 0 ? number_format((float) $n, 0, ',', '.') : '';
 
-/**
- * Field bersama form Buat & Edit (jenis pelaporan, nomor surat, modal inti, total aset).
- * $p = prefix id elemen, $v = nilai awal.
- */
 $fields = static function (string $p, array $v) use ($rupiah, $nomorsuratMax): void {
     $isK = ($v['jenispelaporan'] ?? 'R') === 'K'; ?>
     <div class="pt-group">
@@ -59,7 +52,6 @@ $fields = static function (string $p, array $v) use ($rupiah, $nomorsuratMax): v
 <?php };
 ?>
 <div class="container-fluid px-3 px-md-4 py-4">
-
     <div class="mb-4">
         <h1 class="pt-title"><i class="fas fa-file-invoice me-2"></i>&nbsp;Periode Laporan Tahunan</h1>
         <p class="pt-sub">Kelola periode laporan tahunan</p>

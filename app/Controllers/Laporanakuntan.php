@@ -60,7 +60,7 @@ class Laporanakuntan extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -169,7 +169,7 @@ class Laporanakuntan extends Controller
         return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($file));
     }
 
-    // ------------------------------------------------------------------ halaman
+    // halaman
 
     public function index()
     {
@@ -227,7 +227,7 @@ class Laporanakuntan extends Controller
         $errors = [];
         $post = $this->request->getPost();
 
-        // ---- PDF Laporan Akuntan Publik (opsional)
+        // PDF Laporan Akuntan Publik (opsional)
         $file = $this->request->getFile('lapakuntanpdf');
         $hasUpload = $file && $file->getError() !== UPLOAD_ERR_NO_FILE;
         $removePdf = !$hasUpload && $oldPdfPath && (string) ($post['hapus_pdf'] ?? '') === '1';
@@ -246,7 +246,7 @@ class Laporanakuntan extends Controller
         // Setelah disimpan, apakah masih ada PDF upload? Jika tidak, teks wajib (PDF akan di-generate).
         $willHavePdf = $hasUpload || ($oldPdfPath && !$removePdf);
 
-        // ---- teks
+        // teks
         foreach (M_laporanakuntan::MAX as $field => $max) {
             $v = trim((string) ($post[$field] ?? ''));
             if ($v === '' && !$willHavePdf && in_array($field, M_laporanakuntan::REQUIRED, true)) {
@@ -276,7 +276,7 @@ class Laporanakuntan extends Controller
             $data += M_laporanakuntan::resetApprovalData();
         }
 
-        // ---- simpan PDF baru (nama pendek, kolom varchar(50))
+        // simpan PDF baru (nama pendek, kolom varchar(50))
         $dir = self::pdfDir($periode['kodebpr']);
         $newPdf = null;
         if ($hasUpload) {
@@ -321,13 +321,7 @@ class Laporanakuntan extends Controller
         return $this->json(200, ['ok' => true, 'message' => $wasReset ? 'Data berhasil disimpan. Status approval direset.' : 'Data berhasil disimpan.']);
     }
 
-    // ------------------------------------------------------------------ PDF
-
-    /**
-     * Lihat PDF:
-     *  - ada PDF Laporan Akuntan Publik yang diunggah -> tampilkan file tersebut apa adanya;
-     *  - tidak ada -> generate dari isian teks (Dompdf), seperti Laporanpdfsaf.
-     */
+    // PDF
     public function pdf()
     {
         if ($redirect = $this->checkAuth()) {

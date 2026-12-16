@@ -547,7 +547,7 @@ $myCards = $canApproveDireksi ? $cards : [];
                     });
             }
 
-            // ---- counter karakter (satu listener delegasi untuk semua field)
+            // counter karakter (satu listener delegasi untuk semua field)
             function count(el) {
                 var max = +el.dataset.max, len = el.value.length;
                 var c = form.querySelector('[data-cnt="' + el.name + '"]');
@@ -611,7 +611,7 @@ $myCards = $canApproveDireksi ? $cards : [];
                 }).then(function () { btn.innerHTML = ori; btn.disabled = false; });
             });
 
-            // ---- approval Direktur
+            // approval Direktur
             document.querySelectorAll('.rb-act').forEach(function (b) {
                 b.addEventListener('click', function () {
                     var cancel = b.dataset.act === 'cancel';

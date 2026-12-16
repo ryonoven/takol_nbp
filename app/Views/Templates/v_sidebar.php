@@ -83,7 +83,6 @@ $isAdmin = in_groups('admin');
 <style>
     :root { --sb-w: 250px; --sb-w-mini: 76px; --tb-h: 64px; --brand: #1f2aa8; --brand-d: #141863; }
 
-    /* Ruang konten mengikuti lebar sidebar */
     #wrapper { padding-left: var(--sb-w); transition: padding-left .2s ease; min-width: 0; }
     #wrapper #content-wrapper { min-width: 0; }
     body.sb-mini #wrapper { padding-left: var(--sb-w-mini); }

@@ -345,7 +345,7 @@ $approved = $approval['approved'];
 
             function reloadSoon() { setTimeout(function () { location.reload(); }, 700); }
 
-            // ---- approval
+            // approval
             document.querySelectorAll('.rb-act').forEach(function (b) {
                 b.addEventListener('click', function () {
                     var cancel = b.dataset.act === 'cancel';
@@ -360,7 +360,7 @@ $approved = $approval['approved'];
                 });
             });
 
-            // ---- counter karakter (semua textarea ber-data-max di halaman)
+            // counter karakter (semua textarea ber-data-max di halaman)
             function count(el) {
                 var max = +el.dataset.max, len = el.value.length;
                 var c = document.querySelector('[data-cnt="' + el.name + '"]');

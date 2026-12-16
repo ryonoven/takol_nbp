@@ -53,7 +53,7 @@ class Bidusahathn extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -139,8 +139,7 @@ class Bidusahathn extends Controller
         return $was;
     }
 
-    // ------------------------------------------------------------------ halaman
-
+    // halaman
     public function index()
     {
         if ($redirect = $this->checkAuth()) {
@@ -173,7 +172,7 @@ class Bidusahathn extends Controller
             . view('templates/v_footer');
     }
 
-    /** Tambah (id kosong) atau ubah satu baris. */
+    /** Tambah atau ubah satu baris. */
     public function save()
     {
         [$periode, $err] = $this->guardPost(true);
@@ -227,7 +226,7 @@ class Bidusahathn extends Controller
         $data['kodebpr'] = $periode['kodebpr'];
         $data['periode_id'] = (int) $periode['id'];
         if (!$id) {
-            // Baris baru ikut keterangan (footer) periode yang sudah ada.
+            // Baris baru ikut keterangan periode yang sudah ada.
             $data['keterangan'] = M_bidusahathn::keteranganOf(
                 $this->bidusahaModel->getByPeriode((int) $periode['id'], $periode['kodebpr'])
             );
@@ -295,7 +294,7 @@ class Bidusahathn extends Controller
             : $this->json(500, ['ok' => false, 'message' => 'Data gagal dihapus.']);
     }
 
-    // ------------------------------------------------------------------ approval
+    // approval
 
     public function approve()
     {
@@ -337,7 +336,7 @@ class Bidusahathn extends Controller
             : $this->json(500, ['ok' => false, 'message' => 'Gagal memproses approval.']);
     }
 
-    // ------------------------------------------------------------------ TXT (APOLO)
+    // TXT (APOLO)
 
     private static function txtClean($text): string
     {
@@ -399,7 +398,7 @@ class Bidusahathn extends Controller
             ->setBody($output);
     }
 
-    // ------------------------------------------------------------------ PDF
+    // PDF
 
     public function pdf()
     {

@@ -60,7 +60,7 @@ class Suratpernyataandireksi extends Controller
         }
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function checkAuth(): ?\CodeIgniter\HTTP\RedirectResponse
     {
@@ -131,6 +131,13 @@ class Suratpernyataandireksi extends Controller
         return $this->response->setStatusCode($status)->setJSON($payload);
     }
 
+    /** Alamat Kantor setiap direksi selalu mengikuti Alamat BPR di Informasi BPR (tidak diisi manual). */
+    private static function syncAlamatKantor(array $direksi, array $bpr): array
+    {
+        $alamat = trim((string) ($bpr['alamat'] ?? ''));
+        return array_map(static fn(array $d): array => array_merge($d, ['alamatkantor' => $alamat]), $direksi);
+    }
+
     private static function isApproved(?array $row): bool
     {
         return $row && (int) $row['is_approved'] === 1;
@@ -170,7 +177,7 @@ class Suratpernyataandireksi extends Controller
         return is_file($path) ? $path : null;
     }
 
-    // ------------------------------------------------------------------ halaman
+    // halaman
 
     public function index()
     {
@@ -184,12 +191,12 @@ class Suratpernyataandireksi extends Controller
         $bpr = $periode ? ($this->infobprModel->getBprByKode($periode['kodebpr']) ?? []) : [];
         $namabpr = $bpr['namabpr'] ?? 'Nama BPR';
 
-        // Belum ada data: satu blok direksi kosong, Alamat Kantor disarankan dari Info BPR.
+        // Belum ada data: satu blok direksi kosong. Alamat Kantor selalu dari Informasi BPR.
         $direksi = $row ? $this->suratModel->getDireksi((int) $row['id']) : [];
         if (!$direksi) {
             $direksi = [array_fill_keys(array_keys(M_suratpernyataandireksi::DIREKSI_FIELDS), '')];
-            $direksi[0]['alamatkantor'] = (string) ($bpr['alamat'] ?? '');
         }
+        $direksi = self::syncAlamatKantor($direksi, $bpr);
 
         $data = [
             'judul' => 'Surat Pernyataan Direksi',
@@ -201,7 +208,7 @@ class Suratpernyataandireksi extends Controller
             'maxDireksi' => M_suratpernyataandireksi::MAX_DIREKSI,
             'maxKota' => M_suratpernyataandireksi::MAX_KOTA,
             'pernyataan' => $periode ? M_suratpernyataandireksi::pernyataan($namabpr, $periode['tahun']) : [],
-            'alamatBpr' => $bpr['alamat'] ?? '',   // isian awal Alamat Kantor untuk direksi baru
+            'alamatBpr' => trim((string) ($bpr['alamat'] ?? '')),   // Alamat Kantor (otomatis, tidak dapat diubah)
             'pdfMaxKb' => M_suratpernyataandireksi::PDF_MAX_KB,
             'hasPdf' => (bool) self::pdfPath($row),
             'hasApproval' => self::isApproved($row),
@@ -275,6 +282,8 @@ class Suratpernyataandireksi extends Controller
         foreach (array_keys($fields) as $f) {
             $input[$f] = (array) ($post['d_' . $f] ?? []);
         }
+        // Alamat Kantor tidak diambil dari form: selalu Alamat BPR di Informasi BPR
+        $alamatBpr = trim((string) (($this->infobprModel->getBprByKode($periode['kodebpr']) ?? [])['alamat'] ?? ''));
         $direksi = [];
         $count = max(array_map('count', $input));
         for ($i = 0; $i < $count; $i++) {
@@ -282,15 +291,17 @@ class Suratpernyataandireksi extends Controller
             foreach ($fields as $f => [, $max]) {
                 $d[$f] = trim((string) ($input[$f][$i] ?? ''));
             }
+            $d['alamatkantor'] = '';
             if (implode('', $d) === '') {
                 continue;
             }
+            $d['alamatkantor'] = $alamatBpr;
             foreach ($fields as $f => [, $max]) {
                 $key = "d_{$f}.{$i}";
                 if (mb_strlen($d[$f]) > $max) {
                     $errors[$key] = "Maksimal {$max} karakter.";
                 } elseif ($d[$f] === '' && !$willHavePdf) {
-                    $errors[$key] = 'Wajib diisi.';
+                    $errors[$key] = $f === 'alamatkantor' ? 'Alamat BPR belum diisi. Lengkapi di menu Informasi BPR.' : 'Wajib diisi.';
                 } elseif ($f === 'telepon' && $d[$f] !== '' && !preg_match('/^[0-9+()\-\s.]+$/', $d[$f])) {
                     $errors[$key] = 'Nomor telepon tidak valid.';
                 }
@@ -416,7 +427,7 @@ class Suratpernyataandireksi extends Controller
                 'bpr' => $bpr,
                 'logo' => \App\Libraries\PdfLogo::fromBpr($bpr),
                 'tahun' => $periode['tahun'],
-                'direksi' => $this->suratModel->getDireksi((int) $row['id']),
+                'direksi' => self::syncAlamatKantor($this->suratModel->getDireksi((int) $row['id']), $bpr),
                 'direksiFields' => M_suratpernyataandireksi::DIREKSI_FIELDS,
                 'pernyataan' => M_suratpernyataandireksi::pernyataan((string) ($bpr['namabpr'] ?? ''), $periode['tahun']),
             ]));

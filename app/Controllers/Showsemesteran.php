@@ -270,7 +270,7 @@ class Showsemesteran extends Controller
             'gcgRow' => $gcgRow, 'gcgNilai' => $gcgNilai];
     }
 
-    // ------------------------------------------------------------------ halaman
+    // halaman
 
     public function index()
     {
@@ -304,7 +304,7 @@ class Showsemesteran extends Controller
             . view('templates/v_footer');
     }
 
-    // ------------------------------------------------------------------ export ZIP
+    // export ZIP
 
     private function addExport(\ZipArchive $zip, string $controller, string $method): void
     {
