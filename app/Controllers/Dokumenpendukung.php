@@ -409,7 +409,7 @@ class Dokumenpendukung extends Controller
         return $this->json(200, ['ok' => true, 'message' => 'PDF dihapus.', 'slots' => self::slotStatus($row), 'complete' => false]);
     }
 
-    // ------------------------------------------------------------------ PDF
+    //PDF
 
     /** Lihat PDF unggahan satu slot. */
     public function file($slot = '')

@@ -10,8 +10,8 @@ use CodeIgniter\Model;
  */
 class M_periodeti extends Model
 {
-    public const JUDUL = 'Laporan Penyelenggaraan Teknologi Informasi Oleh Bank Perekonomian Rakyat Dan Bank Perekonomian Rakyat Syariah';
-    public const JUDUL_PENDEK = 'Laporan Penyelenggaraan TI';
+    public const JUDUL = 'Laporan Penilaian Maturitas Keamanan Siber';
+    public const JUDUL_PENDEK = 'Laporan Penilaian Maturitas Keamanan Siber';
 
     protected $table = 'periode_ti';
     protected $primaryKey = 'id';

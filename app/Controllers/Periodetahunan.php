@@ -5,10 +5,6 @@ namespace App\Controllers;
 use App\Models\M_periodetahunan;
 use App\Models\M_user;
 
-/**
- * Periode Laporan Tahunan: buat, edit, dan pilih periode aktif (session 'active_periode').
- * Jenis pelaporan Koreksi (K) wajib menyertakan nomor surat.
- */
 class Periodetahunan extends BaseController
 {
     protected $periodeModel;
@@ -16,7 +12,7 @@ class Periodetahunan extends BaseController
 
     private const TAHUN_MIN = 2024;
     private const TAHUN_MAX = 2030;
-    private const NOMORSURAT_MAX = 30;           // panjang kolom periode_tahunan.nomorsurat
+    private const NOMORSURAT_MAX = 30;
 
     public function __construct()
     {
@@ -25,7 +21,7 @@ class Periodetahunan extends BaseController
         $this->userModel = new M_user();
     }
 
-    // ------------------------------------------------------------------ helpers
+    // helpers
 
     private function kodebpr(): ?string
     {
@@ -78,10 +74,6 @@ class Periodetahunan extends BaseController
         return $rules;
     }
 
-    /**
-     * Data yang disimpan dari form (create & edit).
-     * kategori = jenis pelaporan (R = Rutin, K = Koreksi); nomor surat dikosongkan bila Rutin.
-     */
     private function formData(): array
     {
         $jenis = (string) $this->request->getPost('jenispelaporan');

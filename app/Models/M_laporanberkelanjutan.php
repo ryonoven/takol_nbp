@@ -431,7 +431,7 @@ class M_laporanberkelanjutan extends M_tahunansingle
         if (($row['kb_tabel'] ?? null) === null || !array_filter(self::kbTabel($row), static fn($g) => $g['r'])) {
             $add('kb_tabel', 'Tabel Kegiatan Membangun Budaya Keberlanjutan');
         }
-        // 5. Tata Kelola: wajib pernah disimpan (isian bawaan belum dihitung)
+        // 5. Tata Kelola: wajib pernah disimpan
         if ($tk['default']) {
             $add('tk_anggota', 'Tata Kelola Keberlanjutan belum disimpan');
         } else {

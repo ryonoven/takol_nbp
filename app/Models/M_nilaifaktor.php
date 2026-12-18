@@ -128,7 +128,6 @@ class M_nilaifaktor extends Model
             ->update();
     }
 
-
     public function ubahBerdasarkanFaktorId($data, $faktorId, $kodebpr, $periodeId)
     {
         return $this->builder()

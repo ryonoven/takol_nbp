@@ -61,7 +61,7 @@ $fields = static function (string $p, array $v) use ($rupiah, $nomorsuratMax): v
 <div class="container-fluid px-3 px-md-4 py-4">
 
     <div class="mb-4">
-        <h1 class="pt-title"><i class="fas fa-laptop me-2"></i>&nbsp;Periode Laporan Penyelenggaraan TI</h1>
+        <h1 class="pt-title"><i class="fas fa-laptop me-2"></i>&nbsp;Periode Penilaian Maturitas Keamanan Siber</h1>
         <p class="pt-sub"><?= esc($judulLengkap) ?></p>
     </div>
 
@@ -142,7 +142,7 @@ $fields = static function (string $p, array $v) use ($rupiah, $nomorsuratMax): v
                                         <button type="submit" class="pt-item<?= $isActive ? ' active' : '' ?>">
                                             <div class="pt-item-icon"><i class="fas fa-calendar-check"></i></div>
                                             <div class="pt-item-body">
-                                                <h6 class="pt-item-title">Laporan TI Periode <?= esc($p['tahun']) ?></h6>
+                                                <h6 class="pt-item-title">Laporan Penilaian Maturitas Keamanan Siber Periode <?= esc($p['tahun']) ?></h6>
                                                 <div class="mb-1">
                                                     <?php if ($isK): ?>
                                                         <span class="pt-badge pt-badge-k"><i class="fas fa-edit"></i> Koreksi</span>

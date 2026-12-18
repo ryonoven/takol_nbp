@@ -183,7 +183,7 @@ class Periodeti extends BaseController
         if ((int) session('active_periode') === (int) $periode['id']) {
             $this->setActivePeriode((int) $periode['id']);
         }
-        return redirect()->back()->with('message', 'Laporan TI periode ' . $periode['tahun'] . ' berhasil diperbarui.');
+        return redirect()->back()->with('message', 'Laporan Penilaian Maturitas Keamanan Siber periode ' . $periode['tahun'] . ' berhasil diperbarui.');
     }
 
     public function select()
@@ -194,7 +194,7 @@ class Periodeti extends BaseController
         }
 
         $this->setActivePeriode((int) $periode['id']);
-        return redirect()->to('/Showti')->with('message', 'Laporan TI periode ' . $periode['tahun'] . ' berhasil dipilih.');
+        return redirect()->to('/Showti')->with('message', 'Laporan Penilaian Maturitas Keamanan Siber periode ' . $periode['tahun'] . ' berhasil dipilih.');
     }
 
     public function switch($id)

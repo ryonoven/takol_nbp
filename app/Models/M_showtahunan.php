@@ -22,7 +22,7 @@ class M_showtahunan extends Model
     ];
 
     public const SECTIONS = [
-        // Belum termasuk isi ZIP APOLO -> tidak menjadi syarat export (gate = false)
+        // Belum termasuk isi ZIP APOLO -> tidak menjadi syarat export
         ['name' => 'Kata Pengantar Laporan Tahunan', 'link' => 'Katapengantar', 'table' => 'katapengantar', 'gate' => false, 'group' => 'pengantar', 'code' => 'KP'],
         ['name' => 'Data Direksi dan Dewan Komisaris', 'link' => 'Datapengurus', 'table' => 'datapengurus', 'gate' => false, 'group' => 'pengurus', 'code' => 'A.01.01'],
         ['name' => 'Data Pejabat Eksekutif', 'link' => 'Datapejabat', 'table' => 'datapejabat', 'gate' => false, 'group' => 'pengurus', 'code' => 'A.01.02'],

@@ -9,12 +9,6 @@ use App\Models\M_user;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\RedirectResponse;
 
-/**
- * Ringkasan Laporan Penyelenggaraan Teknologi Informasi oleh BPR dan BPRS untuk periode aktif.
- * Periode aktif (session 'active_periode') harus periode TI milik BPR user; selain itu kembali ke halaman periode.
- * Berisi ringkasan Penilaian Maturitas Keamanan Siber (domain, nilai & peringkat komposit, status persetujuan
- * Direktur Utama per domain — persetujuan diberikan di halaman domain, Maturitassiber::approve) dan PDF laporan.
- */
 class Showti extends Controller
 {
     protected $auth;

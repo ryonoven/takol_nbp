@@ -171,7 +171,7 @@ class Maturitassiber extends Controller
         $error = $this->notReady();
         $rows = $error ? [] : MS::rows($this->kodebpr, $this->periodeId);
         $edit = $this->canEdit();
-        $prev = $edit && !$error ? $this->prevPeriode() : null;   // tombol salin hanya untuk PE/Admin
+        $prev = $edit && !$error ? $this->prevPeriode() : null;
         $data = [
             'judul' => 'Maturitas Keamanan Siber · Domain ' . $no,
             'data' => $d,
@@ -211,7 +211,7 @@ class Maturitassiber extends Controller
         $name = \App\Libraries\MaturitasSiberPdf::filename((new M_infobpr())->getBprByKode($this->kodebpr) ?? [], $this->periode);
         $etag = '"' . md5(basename($file)) . '"';
         if (trim((string) $this->request->getHeaderLine('If-None-Match')) === $etag) {
-            return $this->response->setStatusCode(304)->setHeader('ETag', $etag);   // browser memakai salinan sendiri
+            return $this->response->setStatusCode(304)->setHeader('ETag', $etag);
         }
         return $this->response
             ->setHeader('Content-Type', 'application/pdf')
@@ -280,7 +280,7 @@ class Maturitassiber extends Controller
         ]);
     }
 
-    /** Persetujuan Direktur Utama (atau Admin) per domain: domain=no, op=approve|cancel. Domain wajib lengkap dinilai. */
+    /** Persetujuan Direktur Utama atau Admin per domain: domain=no, op=approve|cancel. Domain wajib lengkap dinilai. */
     public function approve()
     {
         if ($r = $this->guardPost(false)) {
@@ -341,7 +341,7 @@ class Maturitassiber extends Controller
             $n = trim(preg_replace('/\s+/u', ' ', (string) ($nama[$i] ?? '')));
             $j = trim(preg_replace('/\s+/u', ' ', (string) ($jab[$i] ?? '')));
             if ($n === '' && $j === '') {
-                continue;   // baris kosong diabaikan
+                continue;
             }
             if ($n === '' || mb_strlen($n) > 150) {
                 $err['signers'] = 'Nama penandatangan wajib diisi (maks. 150 karakter).';
@@ -456,7 +456,7 @@ class Maturitassiber extends Controller
         return $this->json(200, ['ok' => true, 'message' => 'Komentar terkirim.']);
     }
 
-    /** Jumlah komentar belum dibaca per parameter (dipanggil berkala; hanya saat tab aktif). */
+    /** Jumlah komentar belum dibaca per parameter. */
     public function unread()
     {
         if ($r = $this->guardPost(false, false)) {
